@@ -71,7 +71,9 @@ human-facing bootstrap path, not the way an existing agent should add a sibling
 ```
 
 Plain `5dive uninstall` removes 5dive. `--purge` additionally wipes its state
-and user, so treat that form as destructive and require explicit human intent.
+and user. It is irreversible and owner-only: an agent never runs it on its own.
+Ask the owner first, and offer to save a copy before it
+(`5dive team export <team> --with-memory`; `team import <file>` brings it back).
 
 What a self-hosted first run does now (0.104.0–0.113.0):
 

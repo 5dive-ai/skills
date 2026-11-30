@@ -239,11 +239,11 @@ sudo 5dive agent switch <your-name> --to=codex --account=<account from 1 or 2> -
 
 What the owner reads, one short line each time, no commands or file names:
 the link and the code ("Open this link, sign in to ChatGPT and enter this
-code"), then "Signed in. Switching to Codex now, back in a minute." Never
-state how long a link or code lasts (you do not know it), and never ask them
-to tell you when they are done: you are already checking. Never say the
-switch is done before step 4 returns `ok`. A refusal changes nothing; tell
-them its reason in plain words. Back to Claude (or to Grok) is the same
+code"), then "Signed in. Switching to Codex now, back in a minute." Tell
+them the link works for a few minutes and that you will send a fresh one if
+it runs out. They do not need to report back: you are checking, and you will
+tell them when it worked. Never say the switch is done before step 4 returns
+`ok`. A refusal changes nothing; tell them its reason in plain words. Back to Claude (or to Grok) is the same
 command with `--to=claude`/`--to=grok`; there is no queued first message on
 those, so say you will answer their next message.
 
