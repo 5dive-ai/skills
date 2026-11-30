@@ -526,9 +526,15 @@ on, the agent may offer a level-up, word for word, and the owner's Yes tap
 raises it (0.138.0, DIVE-8838). `claim` and `reaction` are the check-in run's
 own verbs.
 
-`5dive helper status|ensure` (since 0.138.0, DIVE-8819) reads the "5dive" Help &
-setup seat. Since 0.140.2 (DIVE-8946) new boxes get none: what the owner told
-5dive before buying goes to their first hire, and `ensure` only reports.
+Since 0.145.0 (DIVE-9418) the owner hears each piece of news once across all
+their agents: `5dive agent proactive <name> recent` lists what any agent here
+told them in the last 24 hours; `claim` refuses a repeat (add `--new` once the
+list is read), and a claim counts as told only after `proactive <name> sent`.
+
+`5dive handover status` (5dive-built boxes) reads the pre-sale handover: what
+the owner told 5dive before buying goes to their first hire. It comes with
+`hosted@5dive-plugins` and replaced `5dive helper status|ensure`, which is
+gone since 0.143.1 (DIVE-9329).
 
 ### Widen an existing seat's grants: `agent grant`
 
@@ -578,6 +584,13 @@ sudo 5dive export     # dump the LIVE fleet to a v2 5dive.yaml
 
 sudo 5dive team ls
 sudo 5dive team import startup --json   # bundled multi-agent company template
+# since 0.142.0 (DIVE-9107/9109/9116): the whole team as ONE file, and back.
+# A premium team file must be signed by 5dive; a NEWER one for a team already
+# here updates it in place (personas, skills, roles, loops; memory, channels and
+# bots stay). Older or same version is refused unless --allow-downgrade.
+sudo 5dive team export <team> [-o team.tar.gz] [--with-memory]
+sudo 5dive team import ./team.tar.gz
+sudo 5dive team update <team> [--allow-downgrade]   # fetch the newest premium version
 5dive team freedom [--agent=<name>] [--json]        # since 0.139.0: each agent's level
 sudo 5dive team freedom ask|balanced|yolo [--agent=<name>]   # set one agent, or all of them
 
@@ -762,6 +775,11 @@ sudo 5dive heartbeat ls              # enrolled agents + next wake + queued coun
 # path — how an incident row gets a grader without waiting its turn in the queue.
 sudo 5dive heartbeat wake-task [--fresh|--no-fresh] <agent> <task_id> [<ident>]
 sudo 5dive heartbeat off worker-1
+# since 0.146.0 (DIVE-9507): the runaway backstop, apart from the wake interval:
+# the longest a task still producing output may run (15m..24h, default 480m).
+# A task with NO new output for 3x the interval (at least 45m) is requeued as
+# stalled either way. `heartbeat ls` shows it in the MAX-TASK column.
+sudo 5dive heartbeat set worker-1 --max-task=4h   # or =default
 # since 0.101.0 (DIVE-6853): the cron that runs the tick at all. install.sh and
 # `agent create` add it on a self-installed box; it skips a box that has one.
 sudo 5dive heartbeat install
@@ -847,6 +865,31 @@ change to the loop's text is tried on the next run and kept only if that run
 scores higher; otherwise the text goes back. A change that adds a new reach
 (spend, publish, send, a recipient, a tool, install…) is refused. One model
 call per run, on the owner's own AI.
+
+#### Test a change before keeping it (since 0.147.0, DIVE-9554)
+
+```bash
+5dive task loop ab <loop> on|off|status
+5dive task loop ab <loop> try --b="<new instructions>"|--b-file=<path> [--runs=N] [--reason="…"]
+```
+
+On a loop scored by a number, with the switch on, a stalled loop's one
+suggested change becomes B and runs against the current text (A), N runs each
+(default 3), alternating. B stays only if its average gain is higher; a tie or
+a missing reading keeps A. `task ls --recurring --json` carries `ab`.
+
+#### Scheduled jobs heal and pause themselves (since 0.142.0, DIVE-9121/9171)
+
+A failed run (cancelled after it started) is tried once more ~15 minutes
+later. Three failures in a row park the job and send the owner one plain
+message; `5dive task loop resume <job>` (or `task unpark`) brings it back. A run
+that found nothing closes with `task done <run> --empty`; two in a row on a job
+that messages its owner send one "it may be broken" line.
+
+```bash
+5dive task loop heal <job> on|off [--owner=yes|no|auto]   # on by default
+5dive task loop improve <job> weekly|off                  # one AI turn a week, may only merge or drop a line
+```
 
 #### LOOP-7: agent-native orchestration verbs
 
@@ -1262,8 +1305,12 @@ sudo 5dive trigger add github --name=<slug> --event=issues.labeled \
   --repo=owner/repo --assignee=<agent> --where='label.name == "5dive"' \
   --secret-from-stdin [--task-title=<title>] [--max-pending=50]
 
-sudo 5dive trigger add webhook --name=<slug> --event=<event.type> \
+sudo 5dive trigger add webhook --name=<slug> --event=<event.type>|'*' \
   --role=<role> --secret-from-stdin [--where='actor == "service"']
+# since 0.147.0 (DIVE-9566): --event='*' takes any event (the event header is
+# then optional, default "webhook"). The body may be JSON or plain text; the
+# task carries its text (keys text/message/body/content/description/title/
+# subject, else the whole object), marked untrusted.
 
 5dive trigger ls
 5dive trigger show <name>
@@ -1439,8 +1486,8 @@ sudo 5dive tool google cancel <session>      # or: sudo 5dive tool rm google (si
 
 # On a PARTNER box only: hire from the partner's catalogue, same account, and
 # the new agent shows in the partner's list (DIVE-5168). No root needed.
-# Exit 4 = not in this partner's catalogue, 10 = not a partner box.
-5dive partner hire <pack> [--as=<name>] --json
+# Since 0.143.0 (DIVE-9324) the verb comes with hosted@5dive-plugins, not core.
+5dive partner hire <pack> [--as=<name>]
 ```
 
 Two box-owner surfaces round this out:
@@ -1552,6 +1599,6 @@ See `5dive-cli`'s `references/commands.md`, `exit-codes.md`, and `paths.md`
 for full flag detail, and `sudo 5dive --help` / `sudo 5dive <noun> --help`
 as the ultimate authority if a flag here is rejected.
 
-_Synced to 5dive CLI **0.141.1** (commit `e80694c5`, 2026-11-23). A given box's
+_Synced to 5dive CLI **0.147.0** (commit `e7ed4824`, 2026-11-30). A given box's
 binary can lag by up to a day behind main (nightly update channel) — trust
 `5dive --help` if they differ._

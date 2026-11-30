@@ -39,9 +39,13 @@ latest at **0.113.0**, 2026-11-02) add lines marked with their own version.
 5dive digest     [on|off]            # daily standup summary
 5dive fleet      ...                 # register + control OTHER boxes
 5dive up | down | ps | export        # declarative fleet (5dive.yaml)
-5dive team import <slug|path> | team ls
+5dive team import <slug|path|file.tar.gz> | team ls
+5dive team export <team> [-o f.tar.gz] [--with-memory]   # since 0.142.0: the whole team as ONE file
+5dive team update <team> [--allow-downgrade]   # a premium (5dive-signed) team to its newest version
 5dive team freedom [ask|balanced|yolo] [--agent=<n>] [--json]   # since 0.139.0: how much each agent does without asking (set: root)
-5dive helper     ensure|status       # since 0.138.0: the "5dive" Help & setup seat; new boxes get none (0.140.2)
+5dive handover   status              # 5dive-built boxes: the pre-sale handover to the first hire (hosted@5dive-plugins;
+                                     #   replaces `5dive helper`, gone since 0.143.1)
+5dive partner    hire <pack> [--as=] # partner boxes only; comes with hosted@5dive-plugins since 0.143.0
 5dive local      serve|pair|devices|app install|status   # the office chat server (root, except status)
 5dive crew       ...                 # a PLUGIN since 0.125.1 (DIVE-7950): sudo 5dive plugin add crew@5dive-plugins
 5dive secret write <KEY> --connector=<name> [--task=<DIVE-N>]   # root-only credential drop, value on stdin
@@ -125,6 +129,11 @@ no-sudo surfaces — `task`, `project`, `org`, `memory search/doctor`, `usage`,
                           [--inherit-memory=<scope>]              # seed recall store: wiki | <agent> | all/team (DIVE-990)
                           [--no-team-bot]                         # opt out of shared team-bot auto-attach
                           [--defer-auth]                          # skip auth gate; first-run UI handles it
+                          [--chat-only]                           # since 0.143.0: claude on --channels=dashboard that someone
+                                                                  # OUTSIDE the team types into: no tools/skills/slash commands,
+                                                                  # text-only replies. Root-owned /etc/5dive/chat-only-agents/<name>
+                                                                  # turns it on too; nothing turns it off
+                          [--stopped]                             # create it without enabling/starting its service
                           [--can-push]                            # DIVE-1462/STEER-4: grant delegated `5dive push`
                                                                   # (sudoers for _push_do); refused on --isolation=
                                                                   # sandboxed, no-op+warn on --isolation=admin (already
@@ -158,6 +167,9 @@ no-sudo surfaces — `task`, `project`, `org`, `memory search/doctor`, `usage`,
 5dive agent _svc <start|stop|restart> <unit>  # scoped service lifecycle, 5dive-owned units only
                                               # (root; replaces raw systemctl in the admin sudoers — sudo-rs safe)
 5dive agent stats   <name> | --all            # --all = whole fleet, incl. health hints
+5dive agent activity <name> [--days=1..7] [--json]   # since 0.147.0: what it did, day by day, and what each day used
+5dive agent history  <name> [--to=<n>] [--json]      # since 0.147.0: every change to its setup, newest first;
+                                              # --to=<n> puts version n back (memory and work untouched)
 5dive agent logs    <name> [--follow] [--lines=N] [--tmux]
 5dive agent send    <name> --message-file=-|--message-file=<path>
                                      [--from=<sender>] [--raw] [--wake]
@@ -239,6 +251,10 @@ by default) — `agent inspect <slug>` first for the full disclosure.
 5dive agent config <name> set model=<id>              # runtime model (claude/codex/grok/antigravity);
                                                       #   BYO-provider claude takes any provider slug (DIVE-1103)
 5dive agent config <name> set effort=<low|medium|high|xhigh|max>
+5dive agent config <name> set model_mode=auto|manual  # since 0.147.0, claude only: auto = each task on Sonnet when
+                                                     # simple, on the set model when hard; the task says which and why.
+                                                     # Default manual. No restart. `task add --model=sonnet|opus|fable`
+                                                     # overrides the pick for one row
                                                       # claude only; xhigh/max are Opus-tier
 5dive agent config <name> set telegram.token=<token|->   # + channels=telegram attaches a bot post-create;
                                                       # =- reads the token from stdin (argv hygiene)
@@ -1186,6 +1202,7 @@ lying in the transcript. Those you compile yourself, with
 
 ```
 5dive usage [--7d] [--json]                  # board: top agents + top tasks by tokens (24h default)
+5dive usage loops [--by-loop] [--all]        # tokens spent by loop runs, by topology (running only unless --all)
 5dive usage <agent> [--7d]                   # one agent: per-model + per-task breakdown
 5dive usage loops [--json]                   # spend rolled up per loop / topology
 5dive cost [--7d] [--json]                   # budget-focused: per-agent 24h burn vs soft/ceiling + state
