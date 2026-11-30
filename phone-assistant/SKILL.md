@@ -1,8 +1,8 @@
 ---
 name: phone-assistant
 description: >-
-  Set up a phone assistant that answers calls as you, on the owner's own Vapi
-  or ElevenLabs account, with a tool that files callers' requests as tasks on
+  Set up a phone assistant that answers calls as you, on the owner's own Vapi,
+  ElevenLabs or Retell account, with a tool that files callers' requests as tasks on
   your board and a summary after every call. Use when the owner asks you to
   answer their phone, take calls, get a phone number, or be callable.
 version: 1.0.0
@@ -17,18 +17,19 @@ as ordinary tasks. 5dive does not bill calls, meter them or show a call screen.
 Calls and numbers bill on the owner's platform account.
 
 Keywords: answer my phone, phone number, take calls, call my agent, voice
-assistant, Vapi, ElevenLabs, receptionist, hotline.
+assistant, Vapi, ElevenLabs, Retell, receptionist, hotline.
 
 ## 0. What you need first
 
-- **A platform key.** Check with `5dive tool ls`: `vapi` (`$VAPI_API_KEY`) or
-  `elevenlabs` (`$ELEVENLABS_API_KEY`) shows as connected. If neither does,
+- **A platform key.** Check with `5dive tool ls`: `vapi` (`$VAPI_API_KEY`),
+  `elevenlabs` (`$ELEVENLABS_API_KEY`) or `retell` (`$RETELL_API_KEY`) shows
+  as connected. If neither does,
   ask the owner to add one under Settings › Tools in the app. Never ask for a
   key in chat.
-- **Which platform.** Vapi first, then ElevenLabs. Both run Claude on their
-  own servers, so where this box sits does not matter. Retell keys can be
-  saved, but this skill does not cover Retell yet. Voximplant (Russian
-  numbers) is not covered yet either: do not promise it.
+- **Which platform.** Whichever the owner has a key for. Vapi, ElevenLabs
+  and Retell all run Claude on their own servers, so where this box sits does
+  not matter. Voximplant (Russian numbers) is not covered yet: do not promise
+  it.
 - **What the owner wants.** Which number callers will dial, the greeting,
   what the assistant may promise, and the owner's own number for "put me
   through". Ask once, in one message.
@@ -98,6 +99,25 @@ $ELEVENLABS_API_KEY`; docs: https://elevenlabs.io/docs/api-reference)
 - The `transfer_to_number` system tool to the owner's number.
 - Its post-call webhook is signed by ElevenLabs' own scheme, which this box
   does not check. Rely on the end-of-call `file_task` instead.
+
+**Retell** (`https://api.retellai.com`, header `Authorization: Bearer
+$RETELL_API_KEY`; docs: https://docs.retellai.com/api-references)
+- `POST /create-retell-llm`: `model` (a current Claude model),
+  `general_prompt` (your prompt), `begin_message` (the greeting),
+  `general_tools`:
+  - a `custom` tool `file_task`: `url: $URL`, `method: "POST"`, `headers:
+    {Authorization: "Bearer $SECRET"}`, `parameters` with one string, `text`;
+  - a `transfer_call` tool to the owner's number;
+  - an `end_call` tool, so it hangs up after the summary.
+- `POST /create-agent`: `response_engine: {type: "retell-llm", llm_id}`, a
+  `voice_id` and `language`.
+- Its post-call webhook (`webhook_url`) is signed with Retell's own scheme,
+  which this box does not check. Leave it unset and rely on the end-of-call
+  `file_task`.
+- To test without a number: start a web call from the agent's page in the
+  Retell dashboard. For a text-only check, `POST /create-chat-agent` with the
+  same `llm_id`, then `/create-chat` and `/create-chat-completion`: the tools
+  fire exactly as on a call.
 
 ## 4. A number
 
