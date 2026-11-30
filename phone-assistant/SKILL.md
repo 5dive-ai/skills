@@ -140,8 +140,8 @@ platform's dashboard. Check all four:
 
 Then tell the owner in one short message: the number to call, and that
 requests show up as your tasks. Calls send what the caller says to the
-platform and to the AI model abroad. If the business has data rules (for
-example Russia's 152-FZ), the owner decides that. Say so once.
+platform and to the AI model abroad. If the business has data rules (a
+local data law, for example), the owner decides that. Say so once.
 
 ## Tasks that come from calls
 
