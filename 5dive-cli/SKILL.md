@@ -801,7 +801,7 @@ routing decision without running anything.
   `5dive pkg install` (apt package, install only), `5dive tool` (tool keys),
   `5dive hire-link` (one-tap hire link for your human, or `--create` a custom
   agent for a need no catalogue agent fits) and, on a partner box,
-  `5dive partner hire` — plus `5dive machine add|rm|ls` (attach a machine any
+  `5dive partner hire` (from `hosted@5dive-plugins` since 0.143.0) — plus `5dive machine add|rm|ls` (attach a machine any
   agent reaches as `ssh <name>`, DIVE-5622; `add --note="<what it is for>"`
   puts the note on its line in every Claude seat's CLAUDE.md, DIVE-6143), plus the owner surfaces `5dive telegram-app link`
   (Mini App sign-in) and `5dive disk sweep|alarm|grow|tick` (safe cache sweep,
@@ -818,7 +818,7 @@ routing decision without running anything.
 - `5dive-cli-extras` skill — `5dive people` (who may talk to each agent),
   `5dive team freedom` (how much each agent does without asking), `agent
   proactive` (may it message its owner first), self-improving loops, the office
-  chat server (`5dive local`), `5dive helper`, crew hosting (a plugin since 0.125.1), accounts, auth recovery, compose/
+  chat server (`5dive local`), `5dive handover` (was `5dive helper`), crew hosting (a plugin since 0.125.1), accounts, auth recovery, compose/
   team templates, goal DAGs, objectives, loops, memory-write/wiki, org-chart
   writes, governance votes, digest/usage/supervisor/fleet/diagnose, telegram
   pairing detail, the persona market, BYO providers, and the company wizard.
@@ -830,6 +830,6 @@ this skill conflicts with what the running binary accepts, trust the
 binary — run `sudo 5dive --help` or `sudo 5dive agent <sub> --help`
 directly and follow that.
 
-_Synced to 5dive CLI **0.141.1** (commit `e80694c5`, 2026-11-23). A given box's
+_Synced to 5dive CLI **0.147.0** (commit `e7ed4824`, 2026-11-30). A given box's
 binary can lag by up to a day behind main (nightly update channel) — trust
 `5dive --help` if they differ._
