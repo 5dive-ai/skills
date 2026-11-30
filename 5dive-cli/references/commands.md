@@ -93,6 +93,8 @@ latest at **0.113.0**, 2026-11-02) add lines marked with their own version.
 5dive self-update                    # upgrade CLI + plugins, RESTARTS ALL AGENTS (alias: update)
 5dive self-update --on|--off | --status   # since 0.99.0: nightly updates on a self-hosted box (off by default)
 5dive uninstall [--purge] [--yes]    # remove 5dive (--purge also wipes state + user)
+                                     # --purge is irreversible and OWNER-ONLY: never run it on your own;
+                                     # ask the owner first, offer a copy first (`5dive team export <team> --with-memory`)
 5dive init                           # interactive first-run wizard
 5dive --help | -h | help
 ```
@@ -1464,6 +1466,8 @@ fails the whole view.
 5dive self-update                              # upgrade CLI + plugins; RESTARTS every agent
 5dive self-update --on|--off | --status        # since 0.99.0: nightly updates on a self-hosted box
 5dive uninstall [--purge] [--yes]              # remove 5dive (--purge also wipes state + user)
+                                               # --purge is irreversible and OWNER-ONLY: never run it on your own;
+                                               # ask the owner first, offer a copy first (`5dive team export <team> --with-memory`)
 5dive watch [--interval=N]                     # live fleet view; ↑↓ select, ↵ attach, q quit
 ```
 
