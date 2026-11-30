@@ -28,8 +28,7 @@ assistant, Vapi, ElevenLabs, Retell, receptionist, hotline.
   key in chat.
 - **Which platform.** Whichever the owner has a key for. Vapi, ElevenLabs
   and Retell all run Claude on their own servers, so where this box sits does
-  not matter. Voximplant (Russian numbers) is not covered yet: do not promise
-  it.
+  not matter. Voximplant is not covered yet: do not promise it.
 - **What the owner wants.** Which number callers will dial, the greeting,
   what the assistant may promise, and the owner's own number for "put me
   through". Ask once, in one message.
@@ -124,8 +123,8 @@ $RETELL_API_KEY`; docs: https://docs.retellai.com/api-references)
 - **Attaching** a number the owner already has on the platform is fine.
 - **Buying or renting** a number, or a paid plan, is the owner's money. Ask
   first and say the price. Never buy anything on your own.
-- **Forwarding the owner's existing mobile number** (for example MegaFon) to
-  the platform is set up with the carrier. The owner or their carrier does
+- **Forwarding the owner's existing mobile number** to the platform is set
+  up with the carrier. The owner or their carrier does
   that. You tell them which number to forward to.
 
 ## 5. Test with one call, then report
