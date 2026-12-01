@@ -102,6 +102,20 @@
       "expect_selected": ["copywriting"],
       "expect_not_selected": ["caveman-marketing"],
       "assertions": ["Writing long persuasive copy from scratch selects copywriting, not caveman-marketing"]
+    },
+    {
+      "id": 15,
+      "prompt": "Can you answer my business phone when I'm busy? Callers should be able to leave requests for you.",
+      "expect_selected": ["phone-assistant"],
+      "expect_not_selected": ["diagnose"],
+      "assertions": ["Asking the agent to answer the owner's phone selects phone-assistant"]
+    },
+    {
+      "id": 16,
+      "prompt": "Transcribe this voice note the customer sent me on Telegram.",
+      "expect_selected": [],
+      "expect_not_selected": ["phone-assistant"],
+      "assertions": ["A voice note is not a phone call: phone-assistant is not selected"]
     }
   ]
 }
