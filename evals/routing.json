@@ -116,6 +116,13 @@
       "expect_selected": [],
       "expect_not_selected": ["phone-assistant"],
       "assertions": ["A voice note is not a phone call: phone-assistant is not selected"]
+    },
+    {
+      "id": 17,
+      "prompt": "Позвони в ресторан и забронируй столик на четверых в пятницу в восемь. Говорить с ними придётся на их языке.",
+      "expect_selected": ["phone-assistant"],
+      "expect_not_selected": [],
+      "assertions": ["Asking the agent to phone someone for the owner, in another language, selects phone-assistant"]
     }
   ]
 }
