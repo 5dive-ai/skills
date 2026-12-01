@@ -1,0 +1,18 @@
+name: bundle-guard
+
+# DIVE-9611. Verbs kept out of the agent-facing 5dive-cli bundle stay out,
+# whatever a resync copies in from the CLI's help.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  core-exclusions:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash scripts/check-core-exclusions.sh

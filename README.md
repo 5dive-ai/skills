@@ -83,7 +83,10 @@ this wording. Every resync (and every PR that touches `5dive-cli/`) keeps:
 
 and leaves **out** of `5dive-cli` (they live in `5dive-cli-extras` or the CLI's
 own `--help`): `agent grant … root`, `secret link --card`/`--pair` value
-details, and `5dive acp` internals (staging, `chmod`, bun).
+details, `5dive acp` internals (staging, `chmod`, bun), and `5dive uninstall`
+(the owner removes 5dive from a terminal; an agent never needs it, and Snyk
+W013 flags it even when marked owner-only). `./scripts/check-core-exclusions.sh`
+enforces the last one in CI, so a resync cannot bring it back.
 
 ## License
 
