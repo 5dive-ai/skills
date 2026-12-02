@@ -25,5 +25,16 @@ for verb in "${excluded[@]}"; do
   fi
 done
 
+# DIVE-9822 — Snyk W007: the switch-AI sign-in code must never pass through the
+# agent. Every `agent auth poll` in SKILL.md pipes into jq, so the agent reads
+# the state alone and the url + code go straight to `agent send owner`.
+if [[ -f "$bundle/SKILL.md" ]]; then
+  if hits=$(grep -En -- '5dive[[:space:]]+agent[[:space:]]+auth[[:space:]]+poll' "$bundle/SKILL.md" | grep -Ev '\|[[:space:]]*jq '); then
+    echo "FAIL: \`agent auth poll\` in $bundle/SKILL.md must pipe into jq (the sign-in code goes to the owner, never to the agent; README: Resyncing):" >&2
+    echo "$hits" >&2
+    found=1
+  fi
+fi
+
 ((found == 0)) || exit 1
-echo "OK — $bundle/ documents none of: ${excluded[*]}"
+echo "OK — $bundle/ documents none of: ${excluded[*]}; every SKILL.md auth poll is piped"

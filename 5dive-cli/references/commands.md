@@ -155,6 +155,8 @@ no-sudo surfaces — `task`, `project`, `org`, `memory search/doctor`, `usage`,
 5dive agent stop    <name>
 5dive agent restart <name> [--defer]          # --defer = internal systemd-run restart (no raw grant)
 5dive agent rm      <name>                    # `agent fire` / top-level `5dive fire` are aliases
+                                              # the seat cannot be brought back; its home is set aside
+                                              # (--purge-home deletes it for good: the owner's call)
 5dive agent export <name> [--format=pack|agents-md] [--with-memory] [--memory=distilled|raw] [--approve-memory=<dir>] [--audience=publish|self] [-o <path>]
                                               # pack an agent up (tarball, or one AGENTS.md file)
                                               # --memory: distilled (default; reference/project facts only)
@@ -316,7 +318,9 @@ anything blocks on stdin until the caller's timeout.
 5dive agent auth set    <type> --api-key=<key|->
                         [--auth-profile=<name>] [--provider=<id>]   # --provider required for hermes/openclaw
 5dive agent auth start  <type> [--auth-profile=<name>]   # non-TTY device-code; returns session id
-5dive agent auth poll   <session_id>                     # {state, url, error}
+5dive agent auth poll   <session_id>                     # {state, url, code, error}
+                        # read only .state yourself; pipe url + code straight to
+                        # `5dive agent send owner --message-file=-` (SKILL.md: Switch yourself)
 5dive agent auth submit <session_id> --code=<callback>
 5dive agent auth submit <session_id> --code=-          # since 0.130.0 (DIVE-8292): the code read from stdin
 5dive agent auth cancel <session_id>
@@ -543,7 +547,8 @@ older boards, DIVE-8295) or a project prefix; statuses are
 5dive task unblock <id|DIVE-N> [--by=<id|DIVE-N>] # drop edge(s); back to todo if clear
 5dive task park   <id|DIVE-N> --reason="..." --wake=<YYYY-MM-DD[ HH:MM]|+Nd|+Nh>  # QUIET wait (no ping/inbox)
 5dive task unpark <id|DIVE-N>                # clear a park early -> todo (unless deps still block)
-5dive task rm <id|DIVE-N>                    # delete (cascades subtasks + edges)
+5dive task rm <id|DIVE-N>                    # delete for good (cascades subtasks + edges); no undo.
+                                             # To close a row and keep it, use task cancel
 5dive task coordinator [--json]              # print the resolved org coordinator (DIVE-333/1568):
                                              #   sole role=coordinator, else the lone org root, else
                                              #   empty on ambiguity — callers must treat empty as "nobody pins"

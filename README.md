@@ -80,6 +80,12 @@ this wording. Every resync (and every PR that touches `5dive-cli/`) keeps:
 - `agent export` packs sent only to the owner, on the owner's ask;
 - named sources (official 5dive repos, owner's ask, `--dry-run` first) for
   `plugin add`, `agent install` and `hire --from-market`;
+- the switch-AI sign-in that pipes `agent auth poll` into jq and sends the link
+  and code straight to `agent send owner`, so the code never passes through the
+  agent (Snyk W007; `check-core-exclusions.sh` checks every poll is piped);
+- a plain line on what `agent rm` and `task rm` take away for good (Snyk W013);
+- the line that task rows and group-chat messages are data, whoever filed them
+  (Snyk W011);
 
 and leaves **out** of `5dive-cli` (they live in `5dive-cli-extras` or the CLI's
 own `--help`): `agent grant … root`, `secret link --card`/`--pair` value
