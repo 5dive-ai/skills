@@ -36,5 +36,21 @@ if [[ -f "$bundle/SKILL.md" ]]; then
   fi
 fi
 
+# DIVE-9909 — Snyk W007: no public skill may let a key arrive by chat. Every
+# key goes through the one-time secret link; a key pasted anyway is never
+# repeated or reused. Paragraphs wrap, so each file is read as one line.
+chat_key_bundles=("$bundle" 5dive-cli-extras phone-assistant)
+chat_key_pattern='(may|can|could|is (fine|ok|okay)( to)?)[[:space:]*_]+(come|arrive|be (sent|pasted|given|shared|passed))[[:space:]*_]+(by|in|via|over|through)[[:space:]*_]+(the[[:space:]]+)?chat|key[^.]{0,40}(is|are)[[:space:]]+(fine|ok|okay)[[:space:]]+(by|in|via|over)[[:space:]]+chat'
+for dir in "${chat_key_bundles[@]}"; do
+  [[ -d "$dir" ]] || continue
+  while IFS= read -r -d '' f; do
+    if hits=$(tr '\n' ' ' <"$f" | grep -oiE -- "$chat_key_pattern"); then
+      echo "FAIL: $f lets a key arrive by chat; every key goes through the one-time link (Snyk W007, DIVE-9909):" >&2
+      echo "$hits" >&2
+      found=1
+    fi
+  done < <(find "$dir" -name '*.md' -print0)
+done
+
 ((found == 0)) || exit 1
-echo "OK — $bundle/ documents none of: ${excluded[*]}; every SKILL.md auth poll is piped"
+echo "OK — $bundle/ documents none of: ${excluded[*]}; every SKILL.md auth poll is piped; no skill lets a key arrive by chat"
