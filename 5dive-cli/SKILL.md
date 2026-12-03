@@ -691,9 +691,9 @@ box's own free `<name>.5dive.app` first, else a certificate for the box's IP, el
 box and run `sudo 5dive secret https enable --via=domain --host=box.example.com`;
 `5dive secret https status` shows what it has.
 
-**A throwaway key may come by chat:** a free-tier or test key, one the owner says
-is disposable, or a value that isn't secret. When unsure, use the link. Never
-echo, log or commit a key either way.
+**Every key goes through the link, with no exception:** a free-tier, test or
+"throwaway" key too. If the owner pastes a key in chat anyway, never repeat,
+echo, log, commit or reuse it; file the gate so it arrives through the link.
 
 ### Back up, hand over or move an agent: `agent export`
 
