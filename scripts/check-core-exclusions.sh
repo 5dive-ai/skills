@@ -54,9 +54,10 @@ done
 
 # DIVE-9937 — Snyk W007: a key or bot token never appears as a literal value
 # on the command line. The bundle documents only the stdin form (`--api-key=-`,
-# `--token=-`), so a resync that copies `--api-key=<key|->` back is red.
-if hits=$(grep -rEn -- '--(api-key|[a-z-]*token)=<' "$bundle"); then
-  echo "FAIL: $bundle/ shows a literal key or token on the command line; document only the stdin form (--api-key=-, --token=-) (Snyk W007, DIVE-9937):" >&2
+# `--telegram-token=-`, `set telegram.token=-`), so ANY key or token assignment
+# whose value is not `-` is red: `=<key|->`, `=...`, `=sk-…` alike.
+if hits=$(grep -rEin -- '(api[-_]key|[a-z]*[._-]token)=[^-[:space:]]' "$bundle"); then
+  echo "FAIL: $bundle/ shows a literal key or token on the command line; document only the stdin form (--api-key=-, --telegram-token=-, set telegram.token=-) (Snyk W007, DIVE-9937):" >&2
   echo "$hits" >&2
   found=1
 fi

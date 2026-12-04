@@ -144,8 +144,8 @@ no-sudo surfaces — `task`, `project`, `org`, `memory search/doctor`, `usage`,
                                              # it gains a capability added AFTER it was created. Idempotent;
                                              # refuses any policy this CLI did not write. Reach for it when
                                              # ONE seat is missing ONE capability the template already emits
-5dive agent clone <src> <dst> [--channels=...] [--telegram-token=...]
-                              [--discord-token=...] [--workdir=...]
+5dive agent clone <src> <dst> [--channels=...] [--telegram-token=-]
+                              [--discord-token=-] [--workdir=...]   # token from stdin
 5dive agent inspect <slug|pack.tar.gz>        # read-only install-time disclosure (no root):
                                               # shell/hooks/skills/plugins/prompt-rerender/memory-seed
 5dive agent import  <slug|file.tar.gz> [--as=<name>] [--allow-hooks]
@@ -257,9 +257,9 @@ by default) — `agent inspect <slug>` first for the full disclosure.
                                                      # Default manual. No restart. `task add --model=sonnet|opus|fable`
                                                      # overrides the pick for one row
                                                       # claude only; xhigh/max are Opus-tier
-5dive agent config <name> set telegram.token=<token|->   # + channels=telegram attaches a bot post-create;
-                                                      # =- reads the token from stdin (argv hygiene)
-5dive agent config <name> set discord.token=<token|->
+5dive agent config <name> set telegram.token=-   # + channels=telegram attaches a bot post-create;
+                                                      # =- reads the token from stdin, never typed
+5dive agent config <name> set discord.token=-
 5dive agent config <name> set telegram.home-channel=<chat-id>   # hermes only
 5dive agent config <name> set telegram.allowed-users=<id1,id2,...>
                                                       # seed DM allowlist, no pair-code gate
