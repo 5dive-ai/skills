@@ -113,12 +113,12 @@ no-sudo surfaces — `task`, `project`, `org`, `memory search/doctor`, `usage`,
 5dive agent types
 5dive agent create <name> --type=<type>
                           [--channels=none|telegram|discord|dashboard[,ch...]]
-                          [--telegram-token=<bot-token>]
-                          [--discord-token=<token>]
+                          [--telegram-token=-]                    # bot token on stdin
+                          [--discord-token=-]                     # bot token on stdin (one stdin flag per create)
                           [--workdir=<path>]
                           [--auth-profile=<name>]
                           [--isolation=standard|admin|sandboxed]  # DEFAULT standard (zero sudo)
-                          [--provider=<id> --api-key=<key|->]     # BYO key (hermes/openclaw/claude)
+                          [--provider=<id> --api-key=-]           # BYO key on stdin (hermes/openclaw/claude)
                           [--model=<slug>]                        # override BYO per-tier model defaults (DIVE-1103)
                           [--telegram-home-channel=<id>]
                           [--telegram-allowed-users=<csv>]
@@ -271,9 +271,9 @@ by default) — `agent inspect <slug>` first for the full disclosure.
 5dive agent pair <name>                                       # returns a code; user DMs the bot
 5dive agent pair <name> --code=<code>                         # paste bot reply or bare code
 5dive agent pair <name> --user-id=<id> [--chat-id=<id>]       # seed access.json directly; chat_id defaults to user_id (private DM)
-5dive agent telegram-discover {--token=<bot-token|->|--agent=<name>} [--poll-secs=N]
+5dive agent telegram-discover {--token=-|--agent=<name>} [--poll-secs=N]
                                                               # long-poll getUpdates; returns {found, userId, chatId, ...}
-5dive agent telegram-getme    --token=<bot-token|->           # getMe — {botId, username, firstName}
+5dive agent telegram-getme    --token=-                       # getMe — {botId, username, firstName}
 5dive agent telegram-info     <name> [--refresh]              # name-based getMe; caches botUsername in registry
 5dive agent telegram-access get <name>                        # read access.json (DM policy, allowlist, groups)
 5dive agent telegram-access set <name>                        # write access.json from JSON on stdin; live, no restart
@@ -286,7 +286,7 @@ by default) — `agent inspect <slug>` first for the full disclosure.
 5dive agent telegram-resolve-handle <name> <@handle>          # getChat — {id, isBot, displayName}
 5dive agent topic get|set <name> [--thread-id=N --chat-id=N]  # per-agent forum topic (team-bot mode)
 5dive agent cos set|verify|mint-link|claim|rotate|set-avatar  # chief-of-staff child bot management
-                   [--token=<tok|->] [--agent=<name>] [--avatar=<png>] [...]
+                   [--token=-] [--agent=<name>] [--avatar=<png>] [...]
 ```
 
 ### Shared team bot
@@ -310,12 +310,17 @@ bot). `self-update` and the nightly host update call it automatically
 `--token=-` reads the token from stdin (never argv); passing `=-` without piping
 anything blocks on stdin until the caller's timeout.
 
+**A key or bot token is never typed on the command line.** `--api-key=-` and
+`--token=-` (`--telegram-token=-`, `--discord-token=-`) are the only forms this
+skill allows: the value reaches stdin from where it is stored (the one-time
+link your owner filled in), never as a literal value in the command or in chat.
+
 ## Auth (lower-level — prefer `account` for human flows)
 
 ```
 5dive agent auth status [--probe] [--type=<type>]        # --probe reveals stale creds
 5dive agent auth login  <type>                 # TTY only — never from a script
-5dive agent auth set    <type> --api-key=<key|->
+5dive agent auth set    <type> --api-key=-              # the key on stdin, never in argv
                         [--auth-profile=<name>] [--provider=<id>]   # --provider required for hermes/openclaw
 5dive agent auth start  <type> [--auth-profile=<name>]   # non-TTY device-code; returns session id
 5dive agent auth poll   <session_id>                     # {state, url, code, error}

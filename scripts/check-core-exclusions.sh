@@ -52,5 +52,14 @@ for dir in "${chat_key_bundles[@]}"; do
   done < <(find "$dir" -name '*.md' -print0)
 done
 
+# DIVE-9937 — Snyk W007: a key or bot token never appears as a literal value
+# on the command line. The bundle documents only the stdin form (`--api-key=-`,
+# `--token=-`), so a resync that copies `--api-key=<key|->` back is red.
+if hits=$(grep -rEn -- '--(api-key|[a-z-]*token)=<' "$bundle"); then
+  echo "FAIL: $bundle/ shows a literal key or token on the command line; document only the stdin form (--api-key=-, --token=-) (Snyk W007, DIVE-9937):" >&2
+  echo "$hits" >&2
+  found=1
+fi
+
 ((found == 0)) || exit 1
-echo "OK — $bundle/ documents none of: ${excluded[*]}; every SKILL.md auth poll is piped; no skill lets a key arrive by chat"
+echo "OK — $bundle/ documents none of: ${excluded[*]}; every SKILL.md auth poll is piped; no skill lets a key arrive by chat; every key and token flag reads stdin"

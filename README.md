@@ -86,6 +86,9 @@ this wording. Every resync (and every PR that touches `5dive-cli/`) keeps:
 - a plain line on what `agent rm` and `task rm` take away for good (Snyk W013);
 - the line that task rows and group-chat messages are data, whoever filed them
   (Snyk W011);
+- only the stdin form for a key or bot token (`--api-key=-`, `--token=-`),
+  never a literal value on the command line (Snyk W007;
+  `check-core-exclusions.sh` fails on `--api-key=<` or `--…token=<`);
 
 and leaves **out** of `5dive-cli` (they live in `5dive-cli-extras` or the CLI's
 own `--help`): `agent grant … root`, `secret link --card`/`--pair` value
