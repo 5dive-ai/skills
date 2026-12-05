@@ -281,7 +281,8 @@ echo "$KEY" | sudo 5dive agent auth set claude --api-key=- --json
 # B) Device-code flow (when only a human can complete login)
 sudo 5dive agent auth start claude --json
 # -> session id; give the URL from `auth poll` to the user; they paste the
-#    callback code back via `auth submit`.
+#    callback code back, which goes in on stdin:
+#    printf '%s\n' "$CODE" | sudo 5dive agent auth submit <session_id> --code=-
 ```
 
 Never call `5dive agent auth login <type>` from your own process — it hands
