@@ -326,8 +326,7 @@ link your owner filled in), never as a literal value in the command or in chat.
 5dive agent auth poll   <session_id>                     # {state, url, code, error}
                         # read only .state yourself; pipe url + code straight to
                         # `5dive agent send owner --message-file=-` (SKILL.md: Switch yourself)
-5dive agent auth submit <session_id> --code=<callback>
-5dive agent auth submit <session_id> --code=-          # since 0.130.0 (DIVE-8292): the code read from stdin
+printf '%s\n' "$CODE" | 5dive agent auth submit <session_id> --code=-   # the callback code on stdin, never in argv (0.130.0+)
 5dive agent auth cancel <session_id>
 5dive agent auth reap   [--ttl=<secs>] [--max-age=<secs>] [--dry-run]
                         # kill abandoned login processes (non-terminal, older than --max-age) and drop

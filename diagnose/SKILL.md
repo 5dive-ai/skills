@@ -180,8 +180,8 @@ echo "$KEY" | sudo 5dive agent auth set <type> --api-key=- --json
 
 # OAuth (needs a human — give them the URL):
 sudo 5dive agent auth start <type> --json
-# Relay the URL to the user; they paste back the callback code:
-sudo 5dive agent auth submit <type> --code=<callback-code> --json
+# Relay the URL to the user; they paste back the callback code, which goes in on stdin:
+printf '%s\n' "$CODE" | sudo 5dive agent auth submit <session_id> --code=- --json
 ```
 
 ### Add swap (if OOM is the culprit)
