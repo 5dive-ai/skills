@@ -88,7 +88,13 @@ this wording. Every resync (and every PR that touches `5dive-cli/`) keeps:
   (Snyk W011);
 - only the stdin form for a key or bot token (`--api-key=-`, `--token=-`),
   never a literal value on the command line (Snyk W007;
-  `check-core-exclusions.sh` fails on `--api-key=<` or `--…token=<`);
+  `check-core-exclusions.sh` fails on any key or token flag whose value is not
+  `-`, written with `=` or a space);
+- no example where the agent holds a key or code value: no `"$KEY"`,
+  `"$TOKEN"` or `"$CODE"` piped into a command, no `--code=<code>`, no recipe
+  for a key the agent made itself (a pointer to `5dive secret write --help`
+  only). Pairing and Claude sign-in codes are the owner's step in the app
+  (Snyk W007, DIVE-9994; `check-core-exclusions.sh` checks all three);
 
 and leaves **out** of `5dive-cli` (they live in `5dive-cli-extras` or the CLI's
 own `--help`): `agent grant … root`, `secret link --card`/`--pair` value

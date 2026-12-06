@@ -62,5 +62,26 @@ if hits=$(grep -rEin -- '(api[-_]key|[a-z]*[._-]token)=[^-[:space:]]' "$bundle")
   found=1
 fi
 
+# DIVE-9994 — Snyk W007, fifth round: the model never holds a key or code
+# value. #57..#61 each cleared one cited line and the next audit cited the
+# next sibling, so this checks the whole class in the agent-facing bundle:
+#  - a credential-named shell variable expanded to its value ("$KEY",
+#    ${TOKEN}, "$CODE"…); `${NAME:+set}` prints only "set" and stays allowed;
+#  - `--code=` with any value but `-` (pairing and callback codes are the
+#    owner's step in the app);
+#  - a key or token flag followed by a space and a value (`--api-key sk-…`),
+#    the shape the DIVE-9937 `=` check cannot see.
+cred_var='\$\{?[A-Z0-9_]*(KEY|TOKEN|CODE|SECRET|PASSWORD|PASS)\}?([^A-Z0-9_:]|$)'
+if hits=$(grep -rEn -- "$cred_var" "$bundle"); then
+  echo "FAIL: $bundle/ puts a key or code value in a shell variable the agent expands; the value goes through the one-time link or the app, never through the agent (Snyk W007, DIVE-9994):" >&2
+  echo "$hits" >&2
+  found=1
+fi
+if hits=$(grep -rEn -- '--code=[^-[:space:]]|--(api-key|[a-z-]*token)[[:space:]]+[^-[:space:]|\\]' "$bundle"); then
+  echo "FAIL: $bundle/ shows a literal code, key or token value on the command line; codes are the owner's step in the app, keys read stdin (Snyk W007, DIVE-9994):" >&2
+  echo "$hits" >&2
+  found=1
+fi
+
 ((found == 0)) || exit 1
-echo "OK — $bundle/ documents none of: ${excluded[*]}; every SKILL.md auth poll is piped; no skill lets a key arrive by chat; every key and token flag reads stdin"
+echo "OK — $bundle/ documents none of: ${excluded[*]}; every SKILL.md auth poll is piped; no skill lets a key arrive by chat; every key and token flag reads stdin; the agent never holds a key or code value"

@@ -617,10 +617,10 @@ for one in chat leaves it in the chat history for good.
 5dive task add "Connect ElevenLabs for voice clips" --json   # no task yet? file one first
 5dive task need DIVE-12 --type=secret \
   --secret-key=ELEVENLABS_API_KEY --connector=tools \
-  --ask="Paste your ElevenLabs API key so I can make voice clips"
+  --ask="Add your ElevenLabs API key so I can make voice clips"
 # -> the owner gets a one-time link (admin seat: the box serves it; standard
-#    seat: the Telegram Mini App's "Open secure link" card). They paste, the gate
-#    clears, and you are pinged.
+#    seat: the Telegram Mini App's "Open secure link" card). They type it there,
+#    the gate clears, and you are pinged.
 echo "${ELEVENLABS_API_KEY:+set}"   # from your next command, the key is in your env
 ```
 
@@ -640,7 +640,7 @@ into the app by hand.
 ```bash
 5dive task need DIVE-12 --type=secret \
   --secret-key=GOOGLE_MAPS_API_KEY --connector=project-myshop \
-  --ask="Paste your Google Maps key so the shop's map can load"
+  --ask="Add your Google Maps key so the shop's map can load"
 ```
 
 **For a key every agent's tools use, `--connector=tools`.** It writes `/etc/5dive/connectors/tools.sh`, the file
@@ -668,10 +668,8 @@ a secret gate takes. Nothing is saved and you are pinged "DECLINED". Do not
 ask for it again: carry on without it, or close the task and say what it
 needed.
 
-**A key you made yourself** (an account you signed up for, since 0.107.0,
-DIVE-7168): a seat with no root saves it without sudo,
-`echo -n "$KEY" | 5dive secret write MY_API_KEY --connector=tools`. It may add a
-new key or replace one it saved itself, never one the owner or another seat saved.
+**A key for an account you signed up for yourself** (since 0.107.0,
+DIVE-7168): see `5dive secret write --help`.
 
 **A site login your owner wants the browser to use** (since 0.101.0,
 DIVE-6844): only on your owner's ask, `sudo 5dive secret link --save=<name>`
@@ -692,8 +690,9 @@ box and run `sudo 5dive secret https enable --via=domain --host=box.example.com`
 `5dive secret https status` shows what it has.
 
 **Every key goes through the link, with no exception:** a free-tier, test or
-"throwaway" key too. If the owner pastes a key in chat anyway, never repeat,
-echo, log, commit or reuse it; file the gate so it arrives through the link.
+"throwaway" key too. If a key shows up in chat anyway, leave that copy out of
+every command, file, log and reply, and file the gate: the key you use is the
+one that arrives through the link.
 
 ### Back up, hand over or move an agent: `agent export`
 
@@ -778,13 +777,14 @@ routing decision without running anything.
    start with a letter, max 16 chars. Reuse a name only after `agent rm`.
 3. **Don't share bot tokens.** Two Telegram-channel agents on the same
    bot will race each other on `getUpdates`. Each agent needs its own.
-   **Never ask your owner to paste a token or key in chat.** The owner gives a
+   **Every token or key reaches the box through the app or a one-time link.** The owner gives a
    new agent its bot with one tap: "Connect Telegram" next to it in My team.
    On a self-hosted box, `agent create --channels=telegram` with no token
    makes the agent on the app chat and waits for that tap. An openclaw or
    hermes hire reuses an AI key the box already holds. Any other secret:
    `task need --type=secret` (on a self-hosted box, send the owner the link it
-   prints). A secret pasted anyway is never repeated or reused later.
+   prints). A secret that shows up in chat anyway stays unused: file the gate
+   and use the copy that arrives through it.
 4. **Tear down what you spin up.** A leaked `worker-N` agent stays
    running across reboots — it's a real systemd unit, not a thread.
    On task completion call `5dive agent rm <name>`.
