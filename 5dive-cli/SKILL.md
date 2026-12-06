@@ -544,9 +544,9 @@ phone. The warning files; the refusal does not. Aim at the 15.
 
 **Write the ask in the owner's language (since 0.94.0, DIVE-6433).** The gate's
 own chrome — header, Recommended line, buttons, reminders, `/inbox` re-send —
-follows the owner's Telegram language (`ru` → Russian, else English). Your
-`--ask` and `--options` are NOT translated: a seat whose owner writes Russian is
-told so on its dispatch line, and `task need` warns when its ask has no Russian
+follows the owner's Telegram language (`ru` → ru, else English). Your
+`--ask` and `--options` are NOT translated: a seat whose owner writes ru is
+told so on its dispatch line, and `task need` warns when its ask has no ru
 in it. Button data and `task answer --value`s stay English, so a tap answers
 the gate the same either way.
 
