@@ -48,20 +48,22 @@ latest at **0.113.0**, 2026-11-02) add lines marked with their own version.
 5dive partner    hire <pack> [--as=] # partner boxes only; comes with hosted@5dive-plugins since 0.143.0
 5dive local      serve|pair|devices|app install|status   # the office chat server (root, except status)
 5dive crew       ...                 # a PLUGIN since 0.125.1 (DIVE-7950): sudo 5dive plugin add crew@5dive-plugins
-5dive secret write <KEY> --connector=<name> [--task=<DIVE-N>]   # root-only credential drop, value on stdin
-                                               # (--task clears that task's pending secret gate on a
-                                               # confirmed write — the secure-drop path)
+5dive secret write <KEY> --connector=<name> [--task=<DIVE-N>]   # root-only: what the one-time link saves
+                                               # through, so the value never passes through you; you file
+                                               # `task need --type=secret` and send the link
                                                # --connector=tools lands it in every agent's env (tools.sh)
 5dive secret link <DIVE-N> [--ttl=<minutes>]   # root-only: mint a one-time https link for an open secret
-                                               # gate; the owner pastes there, the gate clears (30 min default)
+                                               # gate; the owner types the key there, the gate clears (30 min default)
 5dive secret link --save=<name> [--ttl=<minutes>]   # since 0.101.0: a login for agents to type into a site,
                                                # no task; a new link for a saved name replaces the value
 5dive secret saved [ls] [--json] | rm <name>   # saved names, never a value; root-only
 5dive tool ls [--json] | set <tool> | rm <tool>   # keys every agent sees as env vars (GH_TOKEN, FAL_KEY, AWS_*…);
-                                               # set/rm root-only, values on stdin
+                                               # set/rm root-only; your owner fills them in the app's
+                                               # Settings → Tools, or you file `task need --type=secret`
 5dive tool set tailscale | rm tailscale         # since 0.126.0 (DIVE-7996): join the owner's tailnet, shields up;
-                                               # auth key (tskey-auth-...) on stdin
-5dive tool google start|poll|submit|cancel ...  # root-only: Google signs in instead of taking a key (DIVE-5934)
+                                               # its auth key comes from your owner's one-time link
+5dive tool google start|poll|submit|cancel ...  # root-only: your owner signs in to Google instead of
+                                               # giving a key (DIVE-5934); steps in 5dive-cli-extras
 5dive gate-proof ...                 # root-only: mint human-proof nonces, enforce on|off|status, verify <id>
 5dive proof      ...                 # zero-human autonomy badge publisher (on/off/status/scorecard/publish/tick)
 5dive trace      <id|DIVE-N> [--json] [--no-audit]   # read-only origin/lifecycle/gate-provenance for one task
@@ -268,8 +270,6 @@ by default) — `agent inspect <slug>` first for the full disclosure.
 ## Pairing & Telegram surface
 
 ```
-5dive agent pair <name>                                       # returns a code; user DMs the bot
-5dive agent pair <name> --code=<code>                         # paste bot reply or bare code
 5dive agent pair <name> --user-id=<id> [--chat-id=<id>]       # seed access.json directly; chat_id defaults to user_id (private DM)
 5dive agent telegram-discover {--token=-|--agent=<name>} [--poll-secs=N]
                                                               # long-poll getUpdates; returns {found, userId, chatId, ...}
@@ -282,12 +282,15 @@ by default) — `agent inspect <slug>` first for the full disclosure.
                                                               # since 0.96.0: answer by name or every message; --names
                                                               # is EVERY name it answers to (empty: @mention/reply only)
 5dive agent telegram-access seed-names [<name>]               # add the persona card name once; never re-adds a removed one
-5dive agent telegram-pending-ignore <name> <code>             # drop a pending pairing without approving
 5dive agent telegram-resolve-handle <name> <@handle>          # getChat — {id, isBot, displayName}
 5dive agent topic get|set <name> [--thread-id=N --chat-id=N]  # per-agent forum topic (team-bot mode)
 5dive agent cos set|verify|mint-link|claim|rotate|set-avatar  # chief-of-staff child bot management
                    [--token=-] [--agent=<name>] [--avatar=<png>] [...]
 ```
+
+Pairing by the code a bot sends is your owner's step in the app: they open the
+agent, tap "Connect Telegram" (or "Pair telegram") and enter the code there.
+You seed a known user with `--user-id` above.
 
 ### Shared team bot
 
@@ -326,7 +329,8 @@ link your owner filled in), never as a literal value in the command or in chat.
 5dive agent auth poll   <session_id>                     # {state, url, code, error}
                         # read only .state yourself; pipe url + code straight to
                         # `5dive agent send owner --message-file=-` (SKILL.md: Switch yourself)
-printf '%s\n' "$CODE" | 5dive agent auth submit <session_id> --code=-   # the callback code on stdin, never in argv (0.130.0+)
+5dive agent auth submit <session_id> --code=-           # the owner's step: they enter the Claude code in the
+                        # app's AI tab and the box pipes it here on stdin (0.130.0+)
 5dive agent auth cancel <session_id>
 5dive agent auth reap   [--ttl=<secs>] [--max-age=<secs>] [--dry-run]
                         # kill abandoned login processes (non-terminal, older than --max-age) and drop
