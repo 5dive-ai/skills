@@ -149,7 +149,7 @@ Everything else below you author yourself. You need:
 > `voice.written.rules`, `voice.written.sample`, `posts_about`, and any
 > `tagline`) are what a person reads on the card, so write them in **the language
 > you and the user are actually speaking**. If the user is writing to you in
-> Spanish, French, German, Portuguese, Italian, Russian, Japanese, etc., the card
+> Spanish, French, German, Portuguese, Italian, ru, Japanese, etc., the card
 > text should be in that language too — an English card for a non-English user is
 > wrong. A couple of fields are **not** prose and stay as-is regardless of
 > language:
