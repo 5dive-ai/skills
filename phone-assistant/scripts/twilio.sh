@@ -10,7 +10,8 @@
 #   twilio.sh code <+E164> [--from=<sender>] [--wait=<seconds>]
 #                                          wait for a text code sent to that number
 #
-# Reads TWILIO_ACCOUNT_SID and TWILIO_AUTH_TOKEN (Settings > Tools in the app),
+# Reads TWILIO_ACCOUNT_SID and TWILIO_AUTH_TOKEN (Settings > Tools in the app):
+# an Account SID (AC...) with its Auth Token, or an API key (SK...) with its secret.
 # RETELL_API_KEY for to-retell and VAPI_API_KEY for to-vapi. It never prints a key.
 # Output is JSON on stdout, except `code`, which prints the code as untrusted data.
 set -euo pipefail
@@ -21,7 +22,8 @@ need TWILIO_ACCOUNT_SID Twilio
 need TWILIO_AUTH_TOKEN Twilio
 command -v jq >/dev/null || die "jq is missing"
 
-API="https://api.twilio.com/2010-04-01/Accounts/${TWILIO_ACCOUNT_SID}"
+ACCOUNT_SID="$TWILIO_ACCOUNT_SID"   # an API key's own account is looked up below
+API="https://api.twilio.com/2010-04-01/Accounts/${ACCOUNT_SID}"
 TRUNKING="https://trunking.twilio.com/v1"
 PRICING="https://pricing.twilio.com/v1"
 
@@ -36,6 +38,18 @@ tw() {
     die "Twilio said $code: $(jq -r '.message // .' <<<"$out" 2>/dev/null | head -c 300)"
   fi
   printf '%s' "$out"
+}
+
+# An API key (SK...) signs requests, but the URLs name the account (AC...): ask
+# Twilio which account the key belongs to. A main account's key also lists its
+# subaccounts, so prefer the one that owns itself.
+resolve_account() {
+  [[ "$TWILIO_ACCOUNT_SID" == SK* ]] || return 0
+  ACCOUNT_SID=$(tw "https://api.twilio.com/2010-04-01/Accounts.json" | jq -r '
+    (.accounts | map(select(.status == "active"))) as $a
+    | ((($a | map(select(.sid == .owner_account_sid)))[0] // $a[0]).sid) // empty')
+  [[ "$ACCOUNT_SID" == AC* ]] || die "this API key sees no active Twilio account"
+  API="https://api.twilio.com/2010-04-01/Accounts/${ACCOUNT_SID}"
 }
 
 e164() { [[ "$1" =~ ^\+[1-9][0-9]{6,14}$ ]] || die "a number looks like +15551234567, got: $1"; }
@@ -154,9 +168,9 @@ cmd_to_vapi() {
   number_sid "$num" >/dev/null
   # smsEnabled false: Vapi would otherwise take over the number's texts, and
   # sign-up codes must stay readable here.
-  body=$(jq -n --arg n "$num" --arg s "$TWILIO_ACCOUNT_SID" --arg t "$TWILIO_AUTH_TOKEN" '{
-    provider: "twilio", number: $n, twilioAccountSid: $s, twilioAuthToken: $t,
-    smsEnabled: false, name: "Twilio (5dive)"}')
+  body=$(jq -n --arg n "$num" --arg a "$ACCOUNT_SID" --arg s "$TWILIO_ACCOUNT_SID" --arg t "$TWILIO_AUTH_TOKEN" '{
+    provider: "twilio", number: $n, twilioAccountSid: $a, smsEnabled: false, name: "Twilio (5dive)"}
+    + (if ($s | startswith("SK")) then {twilioApiKey: $s, twilioApiSecret: $t} else {twilioAuthToken: $t} end)')
   out=$(curl -sS -K <(printf 'header = "Authorization: Bearer %s"\n' "$VAPI_API_KEY") \
       -w '\n%{http_code}' -X POST https://api.vapi.ai/phone-number \
       -H 'Content-Type: application/json' --data-binary @- <<<"$body") || die "Vapi did not answer"
@@ -205,6 +219,10 @@ cmd_code() {
 }
 
 sub="${1:-}"; shift || true
+case "$sub" in
+  numbers|price|search|to-retell|to-vapi|code) resolve_account ;;
+  buy) [[ "${2:-}" != --owner-said-yes ]] || resolve_account ;;  # a refusal costs no request
+esac
 case "$sub" in
   numbers) cmd_numbers "$@" ;;
   price) cmd_price "$@" ;;

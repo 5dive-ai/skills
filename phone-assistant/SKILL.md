@@ -237,7 +237,8 @@ phone call. A one-minute test costs about ten cents.
 ## 7. Twilio: a local number abroad, and sign-up text codes
 
 With `twilio` connected in `5dive tool ls` (`$TWILIO_ACCOUNT_SID`,
-`$TWILIO_AUTH_TOKEN`), the helper next to this file does the Twilio side:
+`$TWILIO_AUTH_TOKEN`: an Account SID and its token, or an API key and its
+secret; both work), the helper next to this file does the Twilio side:
 `scripts/twilio.sh` (run it with no arguments for its verbs). Numbers and
 texts bill on the owner's Twilio account, never through 5dive.
 
@@ -258,9 +259,14 @@ texts bill on the owner's Twilio account, never through 5dive.
 5. Place the call as in section 6, with that number as `from_number`. Next
    time, step 1 finds it.
 
-A Twilio trial account only calls and texts numbers the owner verified in
-the Twilio Console, and plays a short trial notice first. Say so if the call
-fails on a trial.
+A Twilio trial account has limits; say which one when a step fails:
+- It sells no number until the owner verifies their own phone in the Twilio
+  Console (Phone Numbers › Verified Caller IDs). Then its first US number is
+  paid from the free trial credit.
+- `twilio.sh price` has no answer on a trial: tell the owner the number is
+  paid from the trial credit.
+- It only calls and texts numbers the owner verified, and plays a short
+  trial notice first.
 
 **Text codes at sign-up**
 - When a site wants a phone number for its code, give it a Twilio number of
