@@ -129,6 +129,13 @@ $RETELL_API_KEY`; docs: https://docs.retellai.com/api-references)
 - **Forwarding the owner's existing mobile number** to the platform is set
   up with the carrier. The owner or their carrier does
   that. You tell them which number to forward to.
+- **Record the number** once it is yours, so the owner sees it on your
+  sheet in the app (Phone, next to Email):
+  `sudo 5dive tool phone set <your name> --number=+14155550134 --platform=retell`
+  (`vapi`, `elevenlabs` or `twilio` as it is; add `--texts` if it takes SMS).
+- **Before you use it**, check `5dive tool phone status <your name>`. No
+  number there means the owner turned it off in the app: stop using it until
+  they ask again. Turning it off never releases it on the platform.
 
 ## 5. Test with one call, then report
 
