@@ -33,8 +33,8 @@ latest at **0.113.0**, 2026-11-02) add lines marked with their own version.
 5dive loop       ...                 # LOOP-7 agent-native orchestration verbs
 5dive org        ...                 # agent org chart (no sudo)
 5dive heartbeat  ...                 # wake agents that have queued tasks
-5dive memory     search|add|doctor   # queryable team memory (search/doctor no sudo)
-5dive usage | cost | activity        # token burn, budgets, per-agent audit
+5dive memory     search|get|add|doctor|history|restore|snapshot   # queryable team memory (search/doctor no sudo)
+5dive usage | cost | activity        # token burn, budgets, per-agent audit; `usage alerts` (0.150.0)
 5dive supervisor ...                 # observe-only fleet health board
 5dive digest     [on|off]            # daily standup summary
 5dive fleet      ...                 # register + control OTHER boxes
@@ -64,6 +64,14 @@ latest at **0.113.0**, 2026-11-02) add lines marked with their own version.
                                                # its auth key comes from your owner's one-time link
 5dive tool google start|poll|submit|cancel ...  # root-only: your owner signs in to Google instead of
                                                # giving a key (DIVE-5934); steps in 5dive-cli-extras
+5dive tool phone status|set|off <agent>        # since 0.152.0 (DIVE-9982): an agent's own phone number
+                                               # (vapi|retell|elevenlabs|twilio); set/off root-only
+5dive route add|set|invite|rm|ls|export|import|inspect   # publish an app on 127.0.0.1:<port>; PRIVATE by
+                                               # default since 0.148.0 (DIVE-9579), --public to open it
+5dive site domain add|rm|ls <domain> [<folder>]   # since 0.151.0: a client's own domain on a site folder
+                                               # of yours (/srv/sites/<you>/<folder>); HTTPS automatic
+5dive helpers hire|model|list                  # since 0.151.0 (DIVE-9897): a pack seat hires a helper its
+                                               # OWN pack lists; ask the owner in chat first
 5dive gate-proof ...                 # root-only: mint human-proof nonces, enforce on|off|status, verify <id>
 5dive proof      ...                 # zero-human autonomy badge publisher (on/off/status/scorecard/publish/tick)
 5dive trace      <id|DIVE-N> [--json] [--no-audit]   # read-only origin/lifecycle/gate-provenance for one task
@@ -150,17 +158,24 @@ no-sudo surfaces — `task`, `project`, `org`, `memory search/doctor`, `usage`,
                               [--discord-token=-] [--workdir=...]   # token from stdin
 5dive agent inspect <slug|pack.tar.gz>        # read-only install-time disclosure (no root):
                                               # shell/hooks/skills/plugins/prompt-rerender/memory-seed
+5dive agent memory  <name> [--forget=<id>|--search=<text>] [--json]
+                                              # since 0.148.0 (DIVE-9578): what it stored about you, newest
+                                              # first; --search (0.151.0) the whole memory; --forget deletes one
 5dive agent import  <slug|file.tar.gz> [--as=<name>] [--allow-hooks]
                                               # clone an exact persona; DENY-BY-DEFAULT on hooks
                                               # (--allow-hooks to keep); zip-slip + symlink guards
 5dive agent start   <name>
 5dive agent stop    <name>
 5dive agent restart <name> [--defer]          # --defer = internal systemd-run restart (no raw grant)
-5dive agent rm      <name>                    # `agent fire` / top-level `5dive fire` are aliases
+5dive agent rm      <name> [--keep-apps]      # `agent fire` / top-level `5dive fire` are aliases
+                                              # --keep-apps (0.149.0, DIVE-9679): its apps move to the claude
+                                              # seat and keep their address, owner link and invites
                                               # the seat cannot be brought back; its home is set aside
                                               # (--purge-home deletes it for good: the owner's call)
-5dive agent export <name> [--format=pack|agents-md] [--with-memory] [--memory=distilled|raw] [--approve-memory=<dir>] [--audience=publish|self] [-o <path>]
+5dive agent export <name> [--format=pack|agents-md] [--with-memory] [--memory=distilled|raw] [--approve-memory=<dir>] [--audience=publish|self] [--no-apps] [-o <path>]
                                               # pack an agent up (tarball, or one AGENTS.md file)
+                                              # since 0.149.0 (DIVE-9720) a pack carries the agent's own apps
+                                              # (and its demo page); --no-apps leaves them out
                                               # --memory: distilled (default; reference/project facts only)
                                               #   or raw (whole memory dir, needs --audience=self); both
                                               #   draft first, then seal with --approve-memory=<draft dir>
@@ -250,12 +265,17 @@ by default) — `agent inspect <slug>` first for the full disclosure.
 5dive agent config <name> set channels=<none|telegram|discord|dashboard[,ch...]>
                                                       # dashboard = claude or codex, token-free web chat
 5dive agent config <name> set workdir=<path>          # "default" clears
+                                                      # any `set` restarts a RUNNING agent; a stopped one stays
+                                                      # stopped and applies it at next start (0.152.1, DIVE-9999;
+                                                      # --json restart: "queued"|"not-running")
 5dive agent config <name> set auth-profile=<name>     # "default" clears
 5dive agent config <name> set model=<id>              # runtime model (claude/codex/grok/antigravity);
                                                       #   BYO-provider claude takes any provider slug (DIVE-1103)
 5dive agent config <name> set effort=<low|medium|high|xhigh|max>
-5dive agent config <name> set model_mode=auto|manual  # since 0.147.0, claude only: auto = each task on Sonnet when
-                                                     # simple, on the set model when hard; the task says which and why.
+5dive agent config <name> set model_mode=auto|manual  # since 0.147.0 (claude), 0.148.0 (codex, DIVE-9622): auto = each
+                                                     # task on Sonnet (Codex: a lighter OpenAI model) when simple, on the
+                                                     # set model when hard; the task says which and why. Codex needs a
+                                                     # ChatGPT login and telegram-codex 0.5.56+.
                                                      # Default manual. No restart. `task add --model=sonnet|opus|fable`
                                                      # overrides the pick for one row
                                                       # claude only; xhigh/max are Opus-tier
@@ -349,6 +369,8 @@ link your owner filled in), never as a literal value in the command or in chat.
 5dive account add    <name>                          # create empty account; sign in next
 5dive account login  <name> --type=<type>            # TTY-only interactive login into an account
 5dive account rename <old> <new>                     # repoints + restarts every bound agent
+5dive account set <name> --type=codex --api-key=-    # since 0.149.0 (DIVE-9633): an OpenAI API key
+                                                     # from stdin; Codex agents on it run on the key
 5dive account remove <name>                          # refuses if any agents still bound
 5dive account set-active-provider <profile> <type> <provider>   # flip a profile's BYO provider (hermes only)
 ```
@@ -595,6 +617,11 @@ per delivery, so the default is a spend decision the box owner makes:
                                                   #   delivery with no grader booked, and says so.
                                                   #   --verify on the row beats it; --no-verify never
                                                   #   beats the opposite, delivery-time UPGRADE
+5dive config pace-5h=<pct>|off|default            # past <pct>% of the 5-hour window only urgent rows run;
+                                                  #   default 95 since 0.150.0 (DIVE-9774; was 85)
+5dive config unbranded-links=on|off|default       # since 0.150.0 (DIVE-9823): a private app's link uses
+                                                  #   ?app_key= and its locked page names no one; since
+                                                  #   0.152.0 its install page answers at /__app/app
 ```
 
 - `always` — every standard row is graded. **Our own fleet is `always`,** and a
@@ -1195,7 +1222,17 @@ codex; an existing enrolment keeps its mode.
                                              # carries a <!-- router:keep-start/end --> block over verbatim
 5dive memory doctor [--roots=a,b] [--agent=<name>] [--code-root=<dir>] [--json]
                                              # hygiene: index drift, dangling [[links]], stale refs, near-dupes
+5dive memory history [<slug>] [--store=mine|wiki] [--agent=<name>] [--limit=N] [--at=<rev>]
+                                             # since 0.149.0 (DIVE-9741): every store keeps a LOCAL git
+                                             # history, never pushed; a slug's revisions survive its delete
+5dive memory restore <slug> --at=<rev> [--store=mine|wiki]   # a NEW revision, itself undoable
+5dive memory snapshot [--store=mine|wiki|all] [--message=<why>]   # commit a hand edit now (hourly anyway)
+5dive memory consolidate ... [--harness=claude|codex]   # 0.149.0 (DIVE-9653): Codex seats get the store
 ```
+
+Since 0.153.0 (DIVE-10026) a low-confidence or `no_check` fact leads its search
+row with "UNCHECKED, treat as a lead", and `memory get` prints the same line
+above its body: verify it before acting on it.
 
 **Two-stage recall is the default posture on a large store**: `search --index`
 to see enough candidates to choose between, then `get` only what you chose. An
@@ -1222,6 +1259,9 @@ lying in the transcript. Those you compile yourself, with
 5dive usage budget set <agent> --daily=<tok> [--ceiling=<tok>] [--hard-stop]   # soft warn + optional hard-stop
 5dive usage budget ls                        # all budgets  (hard-stop OFF by default, warn-only)
 5dive usage budget clear <agent>             # remove a budget
+5dive usage alerts                           # since 0.150.0 (DIVE-9778): one self-editing heads-up per AI
+5dive usage alerts set <account> [--waiting=on|off] [--out=on|off] [--back=on|off]   # subscription, never
+5dive usage alerts check [--dry-run]         # per agent; default = "out" only; carries the reset time
 5dive account usage                          # per-account 5h/7d rate-limit headroom (vs token burn)
 ```
 
@@ -1284,15 +1324,21 @@ input to gate routing.
 sudo 5dive trigger add github --name=<slug> --event=issues.labeled \
      --repo=owner/repo --assignee=<agent> --where='label.name == "5dive"' \
      --secret-from-stdin [--task-title=<title>] [--max-pending=50]
-sudo 5dive trigger add webhook --name=<slug> --event=<event.type> --role=<role> \
-     --secret-from-stdin [--where='actor == "service"']
+sudo 5dive trigger add webhook --name=<slug> --event=<event.type>|'*' \
+     --assignee=<agent>|--role=<role> --secret-from-stdin [--where='actor == "service"'] \
+     [--auth=bearer]
 5dive trigger ls | show <name> | deliveries <name> [--limit=50]
 sudo 5dive trigger rotate <name> --secret-from-stdin
 sudo 5dive trigger enable|disable <name>
+sudo 5dive trigger rm <name>          # since 0.149.0 (DIVE-9689); also: remove, delete
 ```
 
 The secret never appears in argv — it is read from stdin on both `add` and
-`rotate`.
+`rotate`. `--auth=bearer` (0.149.0, DIVE-9570) also accepts the secret as
+`Authorization: Bearer <secret>`, for senders that can set a header but cannot
+sign a body (Vapi, ElevenLabs, Retell tools); a trigger without it never takes
+a bearer token. `trigger rm` deletes the trigger, its secret, its delivery log
+and saved payloads (tasks it made stay); removing a missing trigger is a no-op.
 
 ## Plugins
 
