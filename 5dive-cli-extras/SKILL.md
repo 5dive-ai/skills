@@ -250,6 +250,14 @@ plan. A switch copies the seat's skills to the new harness (DIVE-8667).
 changes a Grok seat's model (since 0.109.0, DIVE-7340). Codex runs on any
 OpenRouter model (since 0.111.0, DIVE-7417).
 
+**A Codex seat gets what a Claude seat gets** (0.148.0–0.149.0, DIVE-9623 and
+its siblings): `model_mode=auto` (a lighter OpenAI model for simple tasks),
+`telegram.profile=lite`, Discord, owner-only group answers, the owner's
+autonomy mode, plugin skills and hooks, the memory store with nightly
+consolidation, and a fresh session per task on a worker seat. It can run on the
+box's included AI, or on an OpenAI API key saved with `sudo 5dive account set
+<name> --type=codex --api-key=-` (stdin, DIVE-9633).
+
 **Re-apply a hired agent's pack over hand edits** (since 0.108.0, DIVE-7275):
 `sudo 5dive agent update worker-1 --from-pack[=<https-link>|<slug>] [--dry-run]`
 replaces the pack's section of the instructions file and the pack skills edited
@@ -538,6 +546,17 @@ list is read), and a claim counts as told only after `proactive <name> sent`.
 the owner told 5dive before buying goes to their first hire. It comes with
 `hosted@5dive-plugins` and replaced `5dive helper status|ensure`, which is
 gone since 0.143.1 (DIVE-9329).
+
+**`5dive helpers` (since 0.151.0, DIVE-9897) is a different verb:** a pack
+seat hires a helper its OWN pack lists, at its own access level or below, on
+the pack's model. Ask the owner in chat first — it adds an agent to their team.
+
+```bash
+5dive helpers list                               # what your pack lists, who you hired
+5dive helpers hire <pack> [--as=<name>] [--model=<id|alias>]
+5dive helpers model <name> sonnet                # switch a helper's AI
+```
+An admin hires for a seat from a root shell (`sudo -i`) with `--by=<agent>`.
 
 ### Widen an existing seat's grants: `agent grant`
 
@@ -1113,6 +1132,15 @@ the CAUSE behind a finding — because that is a claim you are making, not a fac
 lying in the transcript. Compile those yourself, to the shared wiki, before you
 close the row. **The pipeline never publishes to the wiki; only you can.**
 
+Since 0.149.0 (DIVE-9741) every store and the wiki keep a LOCAL edit-by-edit
+history (a git repo inside the store, never pushed): `5dive memory history
+[<slug>] [--at=<rev>]`, `memory restore <slug> --at=<rev>` (a new revision, so
+it can be undone), `memory snapshot` for a hand edit. Codex seats get the store
+and the nightly pass too (`consolidate --harness=codex`, DIVE-9653). Since
+0.153.0 a low-confidence or `no_check` fact reads "UNCHECKED, treat as a lead"
+in search and get. `5dive agent memory <name> [--search=<text>|--forget=<id>]`
+(0.148.0, DIVE-9578) shows the owner what an agent stored about them.
+
 ## Publish zero-human evidence: `5dive proof`
 
 (In the devteam plugin since 0.103.0, DIVE-6938.)
@@ -1148,6 +1176,9 @@ sudo 5dive activity worker-1 --json    # files touched, commands run, cost (--ta
 sudo 5dive usage loops --json     # spend rolled up per loop / topology
 sudo 5dive usage budget set worker-1 --daily=2000000 [--ceiling=<tok>] [--hard-stop]
 sudo 5dive usage budget ls        # all budgets; `budget clear worker-1` removes one
+5dive usage alerts                # 0.150.0 (DIVE-9778): ONE self-editing Telegram heads-up per
+sudo 5dive usage alerts set <account> --waiting=on|off --out=on|off --back=on|off
+5dive usage alerts check --dry-run   # AI subscription, never per agent; default = "out" only
 
 sudo 5dive supervisor              # per-agent state, classification, cause, last activity
 sudo 5dive supervisor --watch      # live repaint (default 5s)
@@ -1309,7 +1340,11 @@ sudo 5dive trigger add github --name=<slug> --event=issues.labeled \
   --secret-from-stdin [--task-title=<title>] [--max-pending=50]
 
 sudo 5dive trigger add webhook --name=<slug> --event=<event.type>|'*' \
-  --role=<role> --secret-from-stdin [--where='actor == "service"']
+  --assignee=<agent>|--role=<role> --secret-from-stdin [--where='actor == "service"'] \
+  [--auth=bearer]
+# since 0.149.0 (DIVE-9570): --auth=bearer ALSO takes the secret as
+# "Authorization: Bearer <secret>", for senders that set a header but cannot
+# sign a body (Vapi, ElevenLabs, Retell tools). Without it, never a bearer.
 # since 0.147.0 (DIVE-9566): --event='*' takes any event (the event header is
 # then optional, default "webhook"). The body may be JSON or plain text; the
 # task carries its text (keys text/message/body/content/description/title/
@@ -1320,6 +1355,8 @@ sudo 5dive trigger add webhook --name=<slug> --event=<event.type>|'*' \
 5dive trigger deliveries <name> [--limit=50]
 sudo 5dive trigger rotate <name> --secret-from-stdin
 sudo 5dive trigger enable|disable <name>
+sudo 5dive trigger rm <name>          # 0.149.0 (DIVE-9689): trigger, secret, delivery log and
+                                      # payloads go; tasks it made stay; a missing name is a no-op
 sudo 5dive trigger test <name> --payload=<file>       # dry-run one payload through the filter
 sudo 5dive trigger replay <delivery-id>               # re-run a recorded delivery
 sudo 5dive trigger serve [--listen=127.0.0.1:8740] [--once]   # the receiver: POST /hooks/<name>
@@ -1438,11 +1475,30 @@ things it used to ask root for (DIVE-5396). Each refuses rather than widens.
 
 ```bash
 # Publish an app you already run on 127.0.0.1:<port>. Refused for a port
-# nothing is listening on — start the app first.
-5dive route add myapp --port=3000      # https://myapp.<box-domain>/
+# nothing is listening on — start the app first. PRIVATE by default since
+# 0.148.0 (DIVE-9579): only your owner opens it, from My apps in the 5dive app;
+# `route ls` hands them a one-tap open link. --public = anyone with the address
+# (a public site, a webhook receiver).
+5dive route add myapp --port=3000 [--public] [--title=<name>] [--icon=</path>]
+                                       # https://myapp.<box-domain>/
 5dive route add /myapp --port=3000     # https://<box-domain>/myapp/ (app sees paths from /)
+5dive route set myapp --public|--private [--title=...] [--icon=...] [--installable]
+5dive route invite myapp --to=<who>    # 0.149.0 (DIVE-9679): a personal link for one person;
+5dive route invite myapp --rm=<n>      #   ls --json .guests lists them; --rm takes one back
 5dive route ls --json
 5dive route rm myapp
+# Since 0.151.0 (DIVE-9925) every app installs on a phone as its own home-screen
+# app; `--installable` gives one to an app added before that.
+# Since 0.150.0 (DIVE-9814) one app travels as its own file (not its data/):
+sudo 5dive route export myapp [-o <path>]                  # myapp.app.tar.gz
+5dive route inspect <file|url|slug>                        # what import would do
+sudo 5dive route import <file|url|slug> [--agent=<seat>] [--as=<name>]
+
+# A client's own domain on a site folder you published (since 0.151.0). Point
+# the domain's A record at this server first; add refuses one that does not.
+5dive site domain add shop.example.com myshop   # /srv/sites/<you>/myshop; HTTPS automatic
+5dive site domain ls [--json]
+5dive site domain rm shop.example.com
 
 # A system package from the box's apt repos. Install only, names only (no
 # flags, versions, files or URLs), nothing is ever removed. For a CLI tool
@@ -1468,6 +1524,13 @@ sudo 5dive tool google start                 # -> {session, state}
 sudo 5dive tool google poll <session>        # state, the url to open, account when done
 printf '%s\n' "$CODE" | sudo 5dive tool google submit <session>   # the code Google shows
 sudo 5dive tool google cancel <session>      # or: sudo 5dive tool rm google (sign out)
+# Phone platforms are tools too (0.149.0, DIVE-9570; twilio 0.153.0, DIVE-9883),
+# on the owner's own account: vapi, retell, elevenlabs, twilio (numbers abroad,
+# sign-up text codes). The phone-assistant skill drives them. An agent's own
+# number (the app's Phone row), since 0.152.0 (DIVE-9982):
+5dive tool phone status <agent> [--json]
+sudo 5dive tool phone set <agent> --number=+14155550134 --platform=retell|vapi|elevenlabs|twilio [--texts]
+sudo 5dive tool phone off <agent>            # the number stays on the owner's account
 
 # Hire: a standard seat sends its human a one-tap link; an admin seat hires
 # itself with `sudo 5dive agent import <slug> --as=<name>`. Slugs: 5dive market.
@@ -1602,6 +1665,6 @@ See `5dive-cli`'s `references/commands.md`, `exit-codes.md`, and `paths.md`
 for full flag detail, and `sudo 5dive --help` / `sudo 5dive <noun> --help`
 as the ultimate authority if a flag here is rejected.
 
-_Synced to 5dive CLI **0.147.0** (commit `e7ed4824`, 2026-11-30). A given box's
+_Synced to 5dive CLI **0.153.0** (commit `d1075b1d`, 2026-12-07). A given box's
 binary can lag by up to a day behind main (nightly update channel) — trust
 `5dive --help` if they differ._
