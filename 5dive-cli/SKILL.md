@@ -838,7 +838,9 @@ routing decision without running anything.
 - `5dive-cli-extras` skill — `5dive people` (who may talk to each agent),
   `5dive team freedom` (how much each agent does without asking), `agent
   proactive` (may it message its owner first), self-improving loops, the office
-  chat server (`5dive local`), `5dive handover` (was `5dive helper`), crew hosting (a plugin since 0.125.1), accounts, auth recovery, compose/
+  chat server (`5dive local`), `5dive handover` (was `5dive helper`), `5dive helpers` (a pack seat hires
+  its own pack's helper, 0.151.0), apps you publish (`5dive route`, private by default since 0.148.0;
+  `5dive site domain` for a client's own domain, 0.151.0), crew hosting (a plugin since 0.125.1), accounts, auth recovery, compose/
   team templates, goal DAGs, objectives, loops, memory-write/wiki, org-chart
   writes, governance votes, digest/usage/supervisor/fleet/diagnose, telegram
   pairing detail, the persona market, BYO providers, and the company wizard.
@@ -850,6 +852,6 @@ this skill conflicts with what the running binary accepts, trust the
 binary — run `sudo 5dive --help` or `sudo 5dive agent <sub> --help`
 directly and follow that.
 
-_Synced to 5dive CLI **0.147.0** (commit `e7ed4824`, 2026-11-30). A given box's
+_Synced to 5dive CLI **0.153.0** (commit `d1075b1d`, 2026-12-07). A given box's
 binary can lag by up to a day behind main (nightly update channel) — trust
 `5dive --help` if they differ._
