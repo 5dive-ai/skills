@@ -174,13 +174,17 @@ webhook is needed: you read the result back from the platform yourself.
 
 **Before you dial**
 - **A number that can call out.** Check the account's numbers first (Retell
-  `GET /v2/list-phone-numbers`, Vapi `GET /phone-number`). None, or none that
-  can reach the destination? Tell the owner plainly and stop. A number bought
-  on Retell only calls numbers in its own country; Vapi's free numbers take
-  inbound calls only. Calling abroad needs a number the owner imports from
-  their own phone provider. With Twilio connected, section 7 gets one;
-  without it, ask the owner to connect Twilio under Settings › Tools. Buying
-  a number is the owner's call and money: ask first, say the price.
+  `GET /v2/list-phone-numbers`, Vapi `GET /phone-number`, ElevenLabs
+  `GET /v1/convai/phone-numbers`). None, or none that can reach the
+  destination? Tell the owner plainly and stop. A number bought on Retell only
+  calls numbers in its own country; Vapi's free numbers take inbound calls
+  only. ElevenLabs sells no numbers: it calls out through one the owner
+  imported from Twilio (a bought number, or a verified caller ID, which only
+  calls out) or from a SIP trunk (one with no `outbound_trunk` cannot).
+  Calling abroad needs a number the owner imports from their own phone
+  provider. With Twilio connected, section 7 gets one; without it, ask the
+  owner to connect Twilio under Settings › Tools. Buying or importing a
+  number is the owner's call and money: ask first, say the price.
 - **Only numbers the owner gave you for this task**, one call per ask, at a
   sensible local hour. Never a list, never sales calls, never a number you
   found yourself without asking. Calling people with an automated voice is
@@ -221,16 +225,51 @@ Vapi:
   {variableValues: {...}}` or a one-off `assistant` with the prompt above, a
   Claude `model`, and a `transcriber` and `voice` set to the call's language.
 
+ElevenLabs (tested; `https://api.elevenlabs.io`, header `xi-api-key:
+$ELEVENLABS_API_KEY`; docs:
+https://elevenlabs.io/docs/eleven-agents/api-reference):
+- `POST /v1/convai/agents/create` once per call language (reuse it after),
+  with `conversation_config`: `agent.language` (the call's language code),
+  `agent.first_message: "{{opening_line}}"`, `agent.prompt.prompt` (the
+  prompt above, same `{{...}}` variables), `agent.prompt.llm` (a current
+  Claude model from its list, e.g. `claude-sonnet-4-5`),
+  `agent.prompt.built_in_tools.end_call: {name: "end_call", description:
+  "", params: {system_tool_type: "end_call"}}`,
+  `conversation.max_duration_seconds` (e.g. 600) and `tts.model_id`:
+  `eleven_flash_v2` for English (an English agent with any other model is
+  refused), `eleven_flash_v2_5` for every other language (the English-only
+  model cannot speak them). In
+  `platform_settings`: `overrides.conversation_config_override.agent.language:
+  true` (without it the per-call language is refused) and `data_collection:
+  {outcome: {type: "string", description: "<the outcome text from the Retell
+  step>"}}`. Give it the `file_task` webhook tool from section 3 too, if you
+  set up section 1, and tell it to file the outcome before hanging up: the
+  result then lands as a task even if you stop reading.
+- Each call: `POST /v1/convai/twilio/outbound-call` for a Twilio number, or
+  `/v1/convai/sip-trunk/outbound-call` for a SIP one, with `agent_id`,
+  `agent_phone_number_id` (from the numbers list), `to_number` (E.164) and
+  `conversation_initiation_client_data: {dynamic_variables: {owner_name,
+  call_language, goal, facts, opening_line}, conversation_config_override:
+  {agent: {language: "<the call's language code>"}}}`. Keep the
+  `conversation_id` it returns; `success: false` means no call was placed:
+  tell the owner its `message`. On a SIP trunk, `SIP 401` there means the
+  trunk wants its login: the owner's provider gives a username and password
+  for `outbound_trunk_config.credentials` (`PATCH
+  /v1/convai/phone-numbers/<id>`).
+
 **Wait for the result, then report**
 - Poll every 15-30 seconds until the call is over: Retell `GET
   /v2/get-call/<call_id>` until `call_status` is `ended`, `not_connected`
   or `error` and `call_analysis` is filled in; Vapi `GET /call/<id>` until `status` is
-  `ended`. Most calls end within 5 minutes. If yours runs long, file
+  `ended`; ElevenLabs `GET /v1/convai/conversations/<conversation_id>` until
+  `status` is `done` or `failed`. Most calls end within 5 minutes. If yours runs long, file
   yourself a parked task to read it later; never leave the owner without an
   answer.
 - Read Retell's `call_analysis.custom_analysis_data.outcome`, `call_summary`,
   `in_voicemail` and `disconnection_reason` (Vapi: `analysis.summary`,
-  `endedReason`), and skim the `transcript` to check the outcome against what
+  `endedReason`; ElevenLabs: `analysis.data_collection_results.outcome.value`,
+  `analysis.transcript_summary`, `metadata.phone_call.call_result` and
+  `metadata.termination_reason`), and skim the `transcript` to check the outcome against what
   was actually said.
 - Report in one short message, in the owner's language: what was agreed
   (date, time, name, reference number), or why not (no answer, voicemail,
@@ -241,7 +280,8 @@ Vapi:
 **Test without a phone number.** On Retell, start a web call from the
 agent's page in the dashboard with the same dynamic variables and play the
 other side yourself. It runs the same assistant, language and analysis as a
-phone call. A one-minute test costs about ten cents.
+phone call. A one-minute test costs about ten cents. On ElevenLabs, use the
+agent's test call in its dashboard the same way.
 
 ## 7. Twilio: a local number abroad, and sign-up text codes
 
