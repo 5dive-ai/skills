@@ -287,10 +287,12 @@ never overwrites a file the agent has, and reports those skills as
 echo "$KEY" | sudo 5dive agent auth set claude --api-key=- --json
 
 # B) Device-code flow (when only a human can complete login)
-sudo 5dive agent auth start claude --json
-# -> session id; give the URL from `auth poll` to the user; they paste the
-#    callback code back, which goes in on stdin:
-#    printf '%s\n' "$CODE" | sudo 5dive agent auth submit <session_id> --code=-
+sudo 5dive agent auth start claude --json | jq -r '.data.sessionId'
+sudo 5dive agent auth poll <session_id> --json | jq -r '.data.state'   # until awaiting_code
+sudo 5dive agent auth poll <session_id> --json | jq -r '.data | "Open \(.url) and sign in.\(if .code then " Code: \(.code)" else "" end)"' \
+  | 5dive agent send owner --message-file=-   # the CLI sends it; you read only where it went
+# -> the owner enters the Claude callback code in the app's AI tab, and the box
+#    pipes it to `agent auth submit` on stdin (0.130.0+). Poll .data.state only.
 ```
 
 Never call `5dive agent auth login <type>` from your own process — it hands
@@ -1519,10 +1521,12 @@ sudo 5dive tool rm tailscale                                    # leave it
 #  aws, bitrix24, amocrm, hubspot, pipedrive, notion, asana, calendly, lexoffice,
 #  sevdesk, holded). Any other app: `tool set <id> --env="APP_LOGIN APP_TOKEN"`.
 # Google signs in instead of taking a key — one sign-in serves every agent
-# (DIVE-5934). Every google verb, and `rm google`, is root-only:
+# (DIVE-5934). Your owner does it in the app: Settings → Tools → Google opens
+# Google's page on their phone and takes the code there, so neither passes
+# through you. These are the verbs the app runs; every one, and `rm google`, is root-only:
 sudo 5dive tool google start                 # -> {session, state}
-sudo 5dive tool google poll <session>        # state, the url to open, account when done
-printf '%s\n' "$CODE" | sudo 5dive tool google submit <session>   # the code Google shows
+sudo 5dive --json tool google poll <session> | jq -r '.data.state'   # the state only, never the url
+sudo 5dive tool google submit <session>      # the app pipes the owner's code in on stdin
 sudo 5dive tool google cancel <session>      # or: sudo 5dive tool rm google (sign out)
 # Phone platforms are tools too (0.149.0, DIVE-9570; twilio 0.153.0, DIVE-9883),
 # on the owner's own account: vapi, retell, elevenlabs, twilio (numbers abroad,
