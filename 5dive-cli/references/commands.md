@@ -397,7 +397,7 @@ by default.
 
 ```
 5dive crew install <git-url> --as=<name> [--entry=<module:Crew>]   # own venv on the box
-5dive crew secret set <name> KEY=VALUE [KEY=VALUE ...]             # BYO LLM key, owner-600
+5dive crew secret set <name> ...                                  # the crew's own AI key, owner-600: see 5dive crew --help
 5dive crew run <name>                                              # co-signed receipt per run
 5dive crew show <name> | list | uninstall <name>
 ```
