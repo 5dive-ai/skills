@@ -16,3 +16,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: bash scripts/check-core-exclusions.sh
+  export-tripwire:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash scripts/check-export-tripwire.sh
