@@ -50,10 +50,13 @@ latest at **0.113.0**, 2026-11-02) add lines marked with their own version.
 5dive crew       ...                 # a PLUGIN since 0.125.1 (DIVE-7950): sudo 5dive plugin add crew@5dive-plugins
 5dive secret write <KEY> --connector=<name> [--task=<DIVE-N>]   # root-only: what the one-time link saves
                                                # through, so the value never passes through you; you file
-                                               # `task need --type=secret` and send the link
+                                               # `task need --type=secret` and the CLI sends the owner the link
                                                # --connector=tools lands it in every agent's env (tools.sh)
 5dive secret link <DIVE-N> [--ttl=<minutes>]   # root-only: mint a one-time https link for an open secret
-                                               # gate; the owner types the key there, the gate clears (30 min default)
+                                               # gate; the owner types the key there, the gate clears (30 min default).
+                                               # Only ever piped through jq into `5dive agent send owner
+                                               # --message-file=-` (SKILL.md: Ask your owner for a key):
+                                               # you read where it went, never the link
 5dive secret link --save=<name> [--ttl=<minutes>]   # since 0.101.0: a login for agents to type into a site,
                                                # no task; a new link for a saved name replaces the value
 5dive secret saved [ls] [--json] | rm <name>   # saved names, never a value; root-only
