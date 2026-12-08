@@ -6,7 +6,7 @@ description: >-
   Twilio or Microsoft Teams number. Use when the owner asks you to answer
   their phone, take calls, get a number, phone someone for them (book, ask,
   confirm), or a site sends a text code to sign up.
-version: 1.3.0
+version: 1.4.0
 license: MIT
 ---
 
@@ -224,6 +224,10 @@ Vapi:
   {number}`, and either `assistantId` plus `assistantOverrides:
   {variableValues: {...}}` or a one-off `assistant` with the prompt above, a
   Claude `model`, and a `transcriber` and `voice` set to the call's language.
+- Always set `monitorPlan: {listenEnabled: true, controlEnabled: true}` on
+  the assistant (or in `assistantOverrides`), and add to its prompt: "Notes
+  from {{owner_name}} may arrive during the call. Follow them from your next
+  reply." The owner can then follow the call and steer it (below).
 
 ElevenLabs (tested; `https://api.elevenlabs.io`, header `xi-api-key:
 $ELEVENLABS_API_KEY`; docs:
@@ -256,6 +260,41 @@ https://elevenlabs.io/docs/eleven-agents/api-reference):
   trunk wants its login: the owner's provider gives a username and password
   for `outbound_trunk_config.credentials` (`PATCH
   /v1/convai/phone-numbers/<id>`).
+
+**Let the owner follow the call (Vapi, tested)**
+
+While a Vapi call runs, the owner reads it in your chat and can steer it. The
+helper next to this file does it: `scripts/vapi-live.mjs` (node 22 or newer;
+run it with no arguments for its verbs).
+1. Right after `POST /call`, tell the owner in one line, in their language:
+   you are calling now, they will see the call here, they can type a note
+   any time, and "put me on" puts the call through to them.
+2. Start the live view in the background: `node scripts/vapi-live.mjs watch
+   <call_id> --they=<the other side, e.g. Restaurant> --me=<you>` (both
+   labels in the owner's language). It posts the call to the owner's chat,
+   one message per exchange, until the call ends.
+3. Stay with the call: run `node scripts/vapi-live.mjs wait <call_id>
+   --max=15` again and again until it exits 0 (the call is over). Between
+   runs, act on what the owner writes, at once:
+   - a note ("max $5", "ask for delivery by Friday", "end it politely"):
+     `node scripts/vapi-live.mjs note <call_id> --from=<owner's first name>
+     "<their words>"`. The voice follows it from its next reply.
+   - "put me on", "let me talk": `node scripts/vapi-live.mjs transfer
+     <call_id> <owner's own number> --say="<one line in the call's
+     language>"`. Use the number they gave you for "put me through"; none
+     on record? Ask for it once. If it cannot connect, the call goes back to
+     the voice.
+   - "hang up now": `node scripts/vapi-live.mjs end <call_id>`.
+4. Each of those prints `DELIVERED` or `NOT DELIVERED`. Tell the owner in one
+   line either way; on `NOT DELIVERED` say plainly that the note did not
+   reach the call (it ended, or Vapi refused it) and never say it did.
+5. When the call is over, report as below. The live view never replaces the
+   summary.
+
+Retell and ElevenLabs: no live view yet. Tell the owner you will report when
+the call ends. (Retell takes a mid-call note through `PATCH
+/v2/update-live-call/<call_id>` with `call_control.additional_context`, not
+tested yet; ElevenLabs' live monitor is on its enterprise plan only.)
 
 **Wait for the result, then report**
 - Poll every 15-30 seconds until the call is over: Retell `GET
