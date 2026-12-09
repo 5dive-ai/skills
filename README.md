@@ -95,6 +95,10 @@ this wording. Every resync (and every PR that touches `5dive-cli/`) keeps:
   for a key the agent made itself (a pointer to `5dive secret write --help`
   only). Pairing and Claude sign-in codes are the owner's step in the app
   (Snyk W007, DIVE-9994; `check-core-exclusions.sh` checks all three);
+- every one-time link (a secret gate's, a saved login's, a sign-in's) goes
+  from the CLI to the owner: `secret link` is only shown piped through jq into
+  `agent send owner`, and neither 5dive skill tells the agent to send, give or
+  relay a link it read (Snyk W007, DIVE-10148; `check-core-exclusions.sh`);
 
 and leaves **out** of `5dive-cli` (they live in `5dive-cli-extras` or the CLI's
 own `--help`): `agent grant … root`, `secret link --card`/`--pair` value

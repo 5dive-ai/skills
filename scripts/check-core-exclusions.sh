@@ -83,5 +83,30 @@ if hits=$(grep -rEn -- '--code=[^-[:space:]]|--(api-key|[a-z-]*token)[[:space:]]
   found=1
 fi
 
+# DIVE-10148 — Snyk W007, sixth round: a one-time link (secret gate, saved
+# login, sign-in) never passes through the model either. Every `secret link`
+# command in SKILL.md pipes into jq on the same line, the same rule as
+# `agent auth poll`, and no page in either 5dive skill tells the agent to send,
+# give or relay a link or url it read. Paragraphs wrap, so each file is read
+# as one line for the wording check.
+if [[ -f "$bundle/SKILL.md" ]]; then
+  if hits=$(grep -En -- '5dive[[:space:]]+(--json[[:space:]]+)?secret[[:space:]]+link' "$bundle/SKILL.md" | grep -Ev '\|[[:space:]]*jq '); then
+    echo "FAIL: \`secret link\` in $bundle/SKILL.md must pipe into jq and on to \`agent send owner\` (the link goes to the owner, never to the agent; Snyk W007, DIVE-10148):" >&2
+    echo "$hits" >&2
+    found=1
+  fi
+fi
+relay_pattern='(send|give|show|paste|relay|forward|pass)[[:space:]]+(it[[:space:]]+|on[[:space:]]+)?((to[[:space:]]+)?(the|your)[[:space:]]+(owner|user|human)[[:space:]]+)?(that|this|the)[[:space:]]+(one-time[[:space:]]+|sign-in[[:space:]]+|secure[[:space:]]+)?(link|url|code)|(send|give)[[:space:]]+that[[:space:]]+link|the[[:space:]]+(link|url)[[:space:]]+(it|that)[[:space:]]+prints'
+for dir in "$bundle" 5dive-cli-extras; do
+  [[ -d "$dir" ]] || continue
+  while IFS= read -r -d '' f; do
+    if hits=$(tr '\n' ' ' <"$f" | sed 's/  */ /g' | grep -oiE -- "$relay_pattern"); then
+      echo "FAIL: $f tells the agent to pass on a link or code it read; the CLI sends it to the owner (Snyk W007, DIVE-10148):" >&2
+      echo "$hits" >&2
+      found=1
+    fi
+  done < <(find "$dir" -name '*.md' -print0)
+done
+
 ((found == 0)) || exit 1
-echo "OK — $bundle/ documents none of: ${excluded[*]}; every SKILL.md auth poll is piped; no skill lets a key arrive by chat; every key and token flag reads stdin; the agent never holds a key or code value"
+echo "OK — $bundle/ documents none of: ${excluded[*]}; every SKILL.md auth poll is piped; no skill lets a key arrive by chat; every key and token flag reads stdin; the agent never holds a key or code value; every one-time link goes from the CLI to the owner"

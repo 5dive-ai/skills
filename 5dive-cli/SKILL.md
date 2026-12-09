@@ -208,8 +208,9 @@ sudo 5dive agent logs worker-1 --screen
 **An agent cannot build a new agent on the box's free demo AI** (since 0.101.0,
 DIVE-6843). `agent create` refuses `--auth-profile=demo-ai`, or its key under
 another name, when an agent calls it through `sudo`. Create the agent with
-`--defer-auth` and send the owner the sign-in link from `agent auth start`
-instead. `--no-skills` also skips the default skills (5dive-cli,
+`--defer-auth` and start its sign-in with `agent auth start` instead; the link
+and code go from the CLI to your owner's chat exactly as in "Switch yourself"
+below, never through you. `--no-skills` also skips the default skills (5dive-cli,
 compile-knowledge) since 0.98.0 (DIVE-6751).
 
 `agent info <name>` shows the resolved type, CLI version, model and channel
@@ -544,9 +545,9 @@ phone. The warning files; the refusal does not. Aim at the 15.
 
 **Write the ask in the owner's language (since 0.94.0, DIVE-6433).** The gate's
 own chrome — header, Recommended line, buttons, reminders, `/inbox` re-send —
-follows the owner's Telegram language (`ru` → Russian, else English). Your
-`--ask` and `--options` are NOT translated: a seat whose owner writes Russian is
-told so on its dispatch line, and `task need` warns when its ask has no Russian
+follows the owner's Telegram language (`ru` → ru, else English). Your
+`--ask` and `--options` are NOT translated: a seat whose owner writes ru is
+told so on its dispatch line, and `task need` warns when its ask has no ru
 in it. Button data and `task answer --value`s stay English, so a tap answers
 the gate the same either way.
 
@@ -618,9 +619,9 @@ for one in chat leaves it in the chat history for good.
 5dive task need DIVE-12 --type=secret \
   --secret-key=ELEVENLABS_API_KEY --connector=tools \
   --ask="Add your ElevenLabs API key so I can make voice clips"
-# -> the owner gets a one-time link (admin seat: the box serves it; standard
-#    seat: the Telegram Mini App's "Open secure link" card). They type it there,
-#    the gate clears, and you are pinged.
+# -> the CLI sends your owner a one-time link itself (in their chat, or the
+#    app's "Open secure link" card); you never see it or pass it on. They type
+#    the key there, the gate clears, and you are pinged.
 echo "${ELEVENLABS_API_KEY:+set}"   # from your next command, the key is in your env
 ```
 
@@ -650,17 +651,24 @@ Settings → Tools screen fills. Every other `--connector` writes a root-only
 spaces or quotes. (`--connector=tools` needs the CLI that ships `5dive tool`;
 on an older box the key lands root-only.)
 
-**The owner is waiting in this chat and the alert has no link?** `task need` warns
-"no secure link in this alert" when the box could not make one. An admin seat can
-mint it itself: `sudo 5dive secret link DIVE-12` prints the same one-time link.
-Send that LINK in your reply (never ask for the key itself). A standard seat
-cannot mint one, but since 0.105.0 (DIVE-7128) root mints the link and sends it
-in a standard seat's alert itself, so the seat never sees it. Since 0.106.0
-(DIVE-7151) a secret gate on a box with no chat channel prints its one-time link
-when you file it: send that.
-Since 0.91.0 (DIVE-6205) a gate has **one live link**: a second `secret link`
-while the first is unexpired exits 3 and names the expiry; `--again` mints a
-new one anyway. A spent link opens a "This request is closed" page.
+**The link never passes through you, on any path.** A standard seat cannot mint
+one: since 0.105.0 (DIVE-7128) root mints it and sends the alert itself, so the
+seat never sees it. An admin seat's `task need` mints and sends it inside the
+alert. If the owner still has no link (`task need` warned "no secure link in
+this alert", or the box has no chat channel), an admin seat has the CLI mint a
+fresh one and hand it straight to `agent send owner`, the way the sign-in code
+goes. You read only where it went, never the link, and never ask for the key
+itself:
+
+```bash
+sudo 5dive --json secret link DIVE-12 --again 2>/dev/null | jq -r '.data | select(.url) | "Open \(.url) and type the key there. It works once, for \(.ttl_minutes) min, and goes onto this server, never into chat."' \
+  | 5dive agent send owner --message-file=-   # prints only where it went: app chat, Telegram, or their inbox on this box
+```
+
+Do not copy a link out of any command's output into a reply: if one shows up
+there, leave it and run the recipe above. Since 0.91.0 (DIVE-6205) a gate has
+**one live link**: `--again` replaces the live one, and a spent link opens a
+"This request is closed" page.
 
 **The owner may say no to a secret gate** (since 0.137.0, DIVE-8709): the
 app's Skip runs `5dive task answer DIVE-12 --value=declined`, the one `--value`
@@ -672,10 +680,16 @@ needed.
 DIVE-7168): see `5dive secret write --help`.
 
 **A site login your owner wants the browser to use** (since 0.101.0,
-DIVE-6844): only on your owner's ask, `sudo 5dive secret link --save=<name>`
-mints a one-time secure page on their own box. **Your owner types the values
-there themselves; you never see, read, log or store them** — you send the
-link and nothing else. The values are encrypted on the box and never leave it
+DIVE-6844): only on your owner's ask, `secret link --save=<name>` mints a
+one-time secure page on their own box. **Your owner types the values there
+themselves; you never see, read, log or store them**, and the link goes the
+same way: piped from the CLI to `agent send owner`, never through you.
+
+```bash
+sudo 5dive --json secret link --save=shop-login 2>/dev/null | jq -r '.data | select(.url) | "Open \(.url) and type the shop login there. It works once, for \(.ttl_minutes) min, and stays on this server."' \
+  | 5dive agent send owner --message-file=-
+```
+ The values are encrypted on the box and never leave it
 (no export carries them). `sudo 5dive secret saved ls` lists names and last
 use, never a value; `secret saved rm <name>` forgets one at your owner's ask.
 The browser fills a saved login by its **name** only
@@ -782,8 +796,8 @@ routing decision without running anything.
    On a self-hosted box, `agent create --channels=telegram` with no token
    makes the agent on the app chat and waits for that tap. An openclaw or
    hermes hire reuses an AI key the box already holds. Any other secret:
-   `task need --type=secret` (on a self-hosted box, send the owner the link it
-   prints). A secret that shows up in chat anyway stays unused: file the gate
+   `task need --type=secret`: the CLI sends the owner its one-time link
+   itself, on a self-hosted box too. A secret that shows up in chat anyway stays unused: file the gate
    and use the copy that arrives through it.
 4. **Tear down what you spin up.** A leaked `worker-N` agent stays
    running across reboots — it's a real systemd unit, not a thread.
@@ -838,7 +852,9 @@ routing decision without running anything.
 - `5dive-cli-extras` skill — `5dive people` (who may talk to each agent),
   `5dive team freedom` (how much each agent does without asking), `agent
   proactive` (may it message its owner first), self-improving loops, the office
-  chat server (`5dive local`), `5dive handover` (was `5dive helper`), crew hosting (a plugin since 0.125.1), accounts, auth recovery, compose/
+  chat server (`5dive local`), `5dive handover` (was `5dive helper`), `5dive helpers` (a pack seat hires
+  its own pack's helper, 0.151.0), apps you publish (`5dive route`, private by default since 0.148.0;
+  `5dive site domain` for a client's own domain, 0.151.0), crew hosting (a plugin since 0.125.1), accounts, auth recovery, compose/
   team templates, goal DAGs, objectives, loops, memory-write/wiki, org-chart
   writes, governance votes, digest/usage/supervisor/fleet/diagnose, telegram
   pairing detail, the persona market, BYO providers, and the company wizard.
@@ -850,6 +866,6 @@ this skill conflicts with what the running binary accepts, trust the
 binary — run `sudo 5dive --help` or `sudo 5dive agent <sub> --help`
 directly and follow that.
 
-_Synced to 5dive CLI **0.147.0** (commit `e7ed4824`, 2026-11-30). A given box's
+_Synced to 5dive CLI **0.153.0** (commit `d1075b1d`, 2026-12-07). A given box's
 binary can lag by up to a day behind main (nightly update channel) — trust
 `5dive --help` if they differ._
