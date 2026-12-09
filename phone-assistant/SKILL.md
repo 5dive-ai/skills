@@ -6,7 +6,7 @@ description: >-
   Twilio or Microsoft Teams number. Use when the owner asks you to answer
   their phone, take calls, get a number, phone someone for them (book, ask,
   confirm), or a site sends a text code to sign up.
-version: 1.4.0
+version: 1.4.1
 license: MIT
 ---
 
@@ -74,10 +74,27 @@ owner wrote them down). Write it fresh from your instructions.
 
 - Never paste your memory files, task history, keys, other customers' data or
   internal notes into it. Everything in it goes to the platform.
-- Tell it: "When the caller asks for something to be done, call `file_task`
-  with one clear sentence and their name. Before the call ends, call
-  `file_task` once more with a two-line summary and what they want next."
-  The end-of-call summary then works on every platform.
+- Give it this rule, word for word, in its prompt:
+  "Filing tasks for the owner, with `file_task`: you call it exactly two
+  times in a call, never more.
+  1. The request. Once the caller has said what they want, when, and their
+  name, call `file_task` with one clear sentence and their name. Only once,
+  one call at a time.
+  2. After that, do not call `file_task` again while the caller talks. A
+  detail they add or change later goes in the summary: just say you have
+  noted it.
+  3. The summary. When the caller is done, call `file_task` a second and last
+  time with a two-line summary and what they want next, then say goodbye."
+  The end-of-call summary then works on every platform. A softer rule ("call
+  it once") still filed the request two or three times in tests. On Vapi,
+  say "exactly one time" and leave out step 3: its end-of-call report already
+  files the summary (section 3), and the prompt's own would file it twice.
+- Give the `file_task` tool this description: "Call it exactly twice in a
+  call: first with the caller's request, once they have given the details;
+  last with the summary before the call ends. Never for a detail added
+  later." (On Vapi: "Call it once in a call, with the caller's request, once
+  they have given the details. Never for a detail added later.") A model
+  reads the tool's description when it picks the tool, not only the prompt.
 - Answer in the caller's language.
 
 ## 3. Create it on the platform
@@ -91,18 +108,20 @@ docs: https://docs.vapi.ai/api-reference)
 - `POST /assistant`: `name`, `firstMessage`, `model` (provider `anthropic`,
   a current Claude model, your prompt as the `system` message).
 - In `model.tools`, a `function` tool `file_task` (one string parameter,
-  `text`), with `async: true` and `server: {url: $URL, headers:
-  {Authorization: "Bearer $SECRET"}}`.
+  `text`, and the description from section 2), with `async: true` and
+  `server: {url: $URL, headers: {Authorization: "Bearer $SECRET"}}`.
 - A `transferCall` tool to the owner's number.
 - Assistant-level `server` set the same way, with `serverMessages:
-  ["end-of-call-report"]`. The call summary then arrives as a task too.
+  ["end-of-call-report"]`. The call summary then arrives as a task, so the
+  prompt asks for the request only (section 2).
 
 **ElevenLabs** (`https://api.elevenlabs.io`, header `xi-api-key:
 $ELEVENLABS_API_KEY`; docs: https://elevenlabs.io/docs/api-reference)
 - `POST /v1/convai/agents/create`: first message, language, your prompt, a
   Claude model as the LLM.
 - A `webhook` tool `file_task`: POST to `$URL`, request header
-  `Authorization: Bearer $SECRET`, body schema with one string, `text`.
+  `Authorization: Bearer $SECRET`, body schema with one string, `text`, and
+  the description from section 2.
 - The `transfer_to_number` system tool to the owner's number.
 - Its post-call webhook is signed by ElevenLabs' own scheme, which this box
   does not check. Rely on the end-of-call `file_task` instead.
@@ -113,7 +132,8 @@ $RETELL_API_KEY`; docs: https://docs.retellai.com/api-references)
   `general_prompt` (your prompt), `begin_message` (the greeting),
   `general_tools`:
   - a `custom` tool `file_task`: `url: $URL`, `method: "POST"`, `headers:
-    {Authorization: "Bearer $SECRET"}`, `parameters` with one string, `text`;
+    {Authorization: "Bearer $SECRET"}`, `parameters` with one string, `text`,
+    and the description from section 2;
   - a `transfer_call` tool to the owner's number;
   - an `end_call` tool, so it hangs up after the summary.
 - `POST /create-agent`: `response_engine: {type: "retell-llm", llm_id}`, a
