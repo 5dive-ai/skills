@@ -6,7 +6,7 @@ description: >-
   Telnyx, Twilio or Microsoft Teams number. Use when the owner asks you to answer
   their phone, take calls, get a number, phone someone for them (book, ask,
   confirm), or a site sends a text code to sign up.
-version: 1.5.0
+version: 1.6.0
 license: MIT
 ---
 
@@ -441,6 +441,16 @@ The outcome lands as a task with what was said when the call ends. Calls
 out need the company's line to allow them: a Pay-As-You-Go Calling Plan on
 the phone account, or its Operator Connect operator allowing calls out from
 voice applications. If the call fails with a licence error, say exactly that.
+
+**Interpret a call** (the owner asks you to put them on the phone with
+someone who speaks another language): you ring the owner first, then bring
+the other person into the same call, and your voice only translates both ways.
+```bash
+5dive agent teams phone interpret "$(whoami | sed 's/^agent-//')" <their +E.164> \
+  --owner=<owner's +E.164> --their-language=<e.g. Chinese> --owner-language=<e.g. English>
+```
+Ask the owner for their own number once if you do not have it. What was said
+both ways lands on your board when the call ends: send it to the owner.
 
 `5dive agent teams phone status <you>` shows whether the line is up.
 
