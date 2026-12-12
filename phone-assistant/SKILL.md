@@ -554,8 +554,12 @@ Read `.data.status`:
   owner to add a phone account under Settings › Tools (section 0).
 - `error`: 5dive did not answer. Try once more in a minute, then tell the
   owner.
-- `5dive calls` itself unknown: this box's 5dive is older than the feature.
-  Tell the owner calls are not available yet; the nightly update brings it.
+- `lead_only`: on this server the team lead places these calls. Hand the
+  ask to your lead (the agent you report to) with the number, the goal and
+  the facts, and tell the owner your lead will place it.
+- `5dive calls` itself unknown ("unknown command"): calls are not available
+  on this server. Tell the owner exactly that, in one plain line. Do not try
+  any other paid way to place the call.
 
 **Place the call** (section 6's rules: a number the owner gave you for this
 task, one call per ask, a sensible local hour, never a sales call)
@@ -581,7 +585,7 @@ jq -n --arg to "+4930123456" --arg owner_name "<owner's name>" \
 - `bad_call`: fix what `.data.why` names and try once more.
 - `failed`: the phone platform refused it and no minutes were taken. Tell
   the owner; do not retry on your own.
-- `not_ready` or `not_included`: as above.
+- `not_ready`, `not_included` or `lead_only`: as above.
 - `error`: it may or may not have gone out. Run `5dive calls allowance` before
   anything else, and never dial twice for one ask.
 
