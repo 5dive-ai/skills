@@ -1535,6 +1535,11 @@ sudo 5dive tool google cancel <session>      # or: sudo 5dive tool rm google (si
 5dive tool phone status <agent> [--json]
 sudo 5dive tool phone set <agent> --number=+14155550134 --platform=retell|vapi|elevenlabs|twilio [--texts]
 sudo 5dive tool phone off <agent>            # the number stays on the owner's account
+# No phone key, but the owner's plan includes call minutes (DIVE-10442): place
+# the call on 5dive's phone account. phone-assistant section 10 drives it.
+5dive calls allowance --json                 # ready / not_ready / not_included, minutes left
+5dive calls place --json < call.json         # {to, owner_name, goal, opening_line, facts, language}
+5dive calls status <id> --json               # until call_status is ended
 
 # Hire: a standard seat sends its human a one-tap link; an admin seat hires
 # itself with `sudo 5dive agent import <slug> --as=<name>`. Slugs: 5dive market.
