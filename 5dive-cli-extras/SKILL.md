@@ -557,8 +557,27 @@ the pack's model. Ask the owner in chat first — it adds an agent to their team
 5dive helpers list                               # what your pack lists, who you hired
 5dive helpers hire <pack> [--as=<name>] [--model=<id|alias>]
 5dive helpers model <name> sonnet                # switch a helper's AI
+5dive helpers folder                             # the folder you, your helpers and your team share
 ```
 An admin hires for a seat from a root shell (`sudo -i`) with `--by=<agent>`.
+
+### The box's USDC wallet: `5dive wallet` (since 0.159.0, DIVE-10565)
+
+One Solana wallet per box, holding USDC. The key is made on the box and no
+command prints it. Every payment is held to the owner's caps (5 USDC a
+payment, 20 a day by default) and, by default, waits for their Approve in
+the app.
+
+```bash
+5dive wallet [show] [--json]                     # address, USDC/SOL balance, caps, spent today
+sudo 5dive wallet pay --to=<address> --usd=<amount> --for="<what it pays for>"
+sudo 5dive wallet freeze [--reason="<why>"]      # anyone can stop every payment
+```
+`pay` exits 73 with an ask id while it waits for the owner. **Never re-run it
+to get past the ask: a second ask is a second payment.** It pays wallet
+addresses only; a token-account address (what invoices and exchange deposit
+pages often show) is refused, because money sent there is lost. `create`,
+`caps`, `approve`/`decline` and `unfreeze` are the owner's, refused from a seat.
 
 ### Widen an existing seat's grants: `agent grant`
 
@@ -793,7 +812,10 @@ A recurring **template** materializes into a normal todo on schedule; the
 # No --assignee? Since 0.99.0 (DIVE-6804) the filing agent owns the template.
 
 sudo 5dive heartbeat on worker-1 --every=30m   # default every=30m; --fresh|--no-fresh; with neither,
-                                               # fresh is ON for a no-chat seat reporting to an agent (0.128.0)
+                                               # fresh is ON for any seat reporting to an agent (a worker,
+                                               # chat or not; since 0.159.0, DIVE-10326) and off for a lead
+sudo 5dive heartbeat fresh-sync      # re-apply that default to every seat whose mode came from it
+                                     # (self-update runs it; a mode set by hand is kept)
 sudo 5dive heartbeat ls              # enrolled agents + next wake + queued count
 # since 0.32.0: wake ONE seat for ONE row NOW, reusing the tick's own delivery
 # path — how an incident row gets a grader without waiting its turn in the queue.
@@ -1522,18 +1544,23 @@ sudo 5dive tool rm tailscale                                    # leave it
 #  sevdesk, holded). Any other app: `tool set <id> --env="APP_LOGIN APP_TOKEN"`.
 # Google signs in instead of taking a key — one sign-in serves every agent
 # (DIVE-5934). Your owner does it in the app: Settings → Tools → Google opens
-# Google's page on their phone and takes the code there, so neither passes
-# through you. These are the verbs the app runs; every one, and `rm google`, is root-only:
+# Google's page on their phone, so nothing passes through you. Since 0.159.0
+# it runs through Google's own Workspace CLI, and the owner first makes their
+# own free sign-in file at console.cloud.google.com/auth/overview/personal
+# (a Desktop app, AI agent ticked). These are the verbs the app runs; every
+# one, and `rm google`, is root-only:
+sudo 5dive tool google client                # that sign-in .json file, on stdin
 sudo 5dive tool google start                 # -> {session, state}
 sudo 5dive --json tool google poll <session> | jq -r '.data.state'   # the state only, never the url
-sudo 5dive tool google submit <session>      # the app pipes the owner's code in on stdin
-sudo 5dive tool google cancel <session>      # or: sudo 5dive tool rm google (sign out)
-# Phone platforms are tools too (0.149.0, DIVE-9570; twilio 0.153.0, DIVE-9883),
-# on the owner's own account: vapi, retell, elevenlabs, twilio (numbers abroad,
-# sign-up text codes). The phone-assistant skill drives them. An agent's own
-# number (the app's Phone row), since 0.152.0 (DIVE-9982):
+sudo 5dive tool google submit <session>      # on stdin: the whole address the owner's browser ended on
+sudo 5dive tool google cancel <session>      # or: sudo 5dive tool rm google (signs every agent out; the file stays)
+# Phone platforms are tools too (0.149.0, DIVE-9570; twilio 0.153.0, DIVE-9883;
+# telnyx 0.159.0, TELNYX_API_KEY), on the owner's own account: vapi, retell,
+# elevenlabs, twilio (numbers abroad, sign-up text codes), telnyx (numbers and
+# voice AI from one vendor). The phone-assistant skill drives them. An agent's
+# own number (the app's Phone row), since 0.152.0 (DIVE-9982):
 5dive tool phone status <agent> [--json]
-sudo 5dive tool phone set <agent> --number=+14155550134 --platform=retell|vapi|elevenlabs|twilio [--texts]
+sudo 5dive tool phone set <agent> --number=+14155550134 --platform=retell|vapi|elevenlabs|twilio|telnyx [--texts]
 sudo 5dive tool phone off <agent>            # the number stays on the owner's account
 # No phone key, but the owner's plan includes call minutes: place the call on
 # 5dive's phone account. A hosted-plugin verb (hosted@5dive-plugins, DIVE-10481):
@@ -1677,6 +1704,6 @@ See `5dive-cli`'s `references/commands.md`, `exit-codes.md`, and `paths.md`
 for full flag detail, and `sudo 5dive --help` / `sudo 5dive <noun> --help`
 as the ultimate authority if a flag here is rejected.
 
-_Synced to 5dive CLI **0.153.0** (commit `d1075b1d`, 2026-12-07). A given box's
+_Synced to 5dive CLI **0.159.0** (commit `81221a33`, 2026-12-14). A given box's
 binary can lag by up to a day behind main (nightly update channel) — trust
 `5dive --help` if they differ._

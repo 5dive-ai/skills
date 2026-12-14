@@ -696,6 +696,17 @@ The browser fills a saved login by its **name** only
 (`"saved":"<name>.password"` in a `5dive browser act` step), so the value never
 passes through you. A name is lowercase letters, digits and dashes.
 
+**Your owner's signature** (since 0.159.0, DIVE-10570): `secret link
+--save=<name> --signature` gives them a page where they draw it (or trace a
+photo of it) and type the name to print under it. You sign with it only
+through a step they approve each time: `5dive browser sign-pdf <file.pdf>
+--with=<name> …`, or an upload step with `"saved":"<name>.image"`.
+
+**A key for one team only** (DIVE-10041): `task need --type=secret
+--connector=team` asks for a key that only your team's agents read
+(`/etc/5dive/connectors/teams/<team>.sh`, from their next command), not every
+agent on the box.
+
 **A self-hosted box with no 5dive domain** (since 0.105.0, DIVE-7113): its first
 `secret link` gets an https name by itself: since 0.133.0 (DIVE-8361/8446) the
 box's own free `<name>.5dive.app` first, else a certificate for the box's IP, else
@@ -866,6 +877,6 @@ this skill conflicts with what the running binary accepts, trust the
 binary — run `sudo 5dive --help` or `sudo 5dive agent <sub> --help`
 directly and follow that.
 
-_Synced to 5dive CLI **0.153.0** (commit `d1075b1d`, 2026-12-07). A given box's
+_Synced to 5dive CLI **0.159.0** (commit `81221a33`, 2026-12-14). A given box's
 binary can lag by up to a day behind main (nightly update channel) — trust
 `5dive --help` if they differ._

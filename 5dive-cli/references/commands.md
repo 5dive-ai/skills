@@ -57,23 +57,26 @@ latest at **0.113.0**, 2026-11-02) add lines marked with their own version.
                                                # Only ever piped through jq into `5dive agent send owner
                                                # --message-file=-` (SKILL.md: Ask your owner for a key):
                                                # you read where it went, never the link
-5dive secret link --save=<name> [--ttl=<minutes>]   # since 0.101.0: a login for agents to type into a site,
-                                               # no task; a new link for a saved name replaces the value
+5dive secret link --save=<name> [--pair | --card | --signature] [--ttl=<minutes>]   # since 0.101.0: a login
+                                               # for agents to type into a site, no task; a new link for a saved
+                                               # name replaces the value; --signature (0.159.0) the owner's signature
 5dive secret saved [ls] [--json] | rm <name>   # saved names, never a value; root-only
 5dive tool ls [--json] | set <tool> | rm <tool>   # keys every agent sees as env vars (GH_TOKEN, FAL_KEY, AWS_*…);
                                                # set/rm root-only; your owner fills them in the app's
                                                # Settings → Tools, or you file `task need --type=secret`
 5dive tool set tailscale | rm tailscale         # since 0.126.0 (DIVE-7996): join the owner's tailnet, shields up;
                                                # its auth key comes from your owner's one-time link
-5dive tool google start|poll|submit|cancel ...  # root-only: your owner signs in to Google instead of
+5dive tool google client|start|poll|submit|cancel ...  # root-only: your owner signs in to Google instead of
                                                # giving a key (DIVE-5934); steps in 5dive-cli-extras
 5dive tool phone status|set|off <agent>        # since 0.152.0 (DIVE-9982): an agent's own phone number
-                                               # (vapi|retell|elevenlabs|twilio); set/off root-only
+                                               # (vapi|retell|elevenlabs|twilio|telnyx); set/off root-only
+5dive wallet [show]|pay|freeze ...             # since 0.159.0 (DIVE-10565): the box's USDC wallet, behind the
+                                               # owner's caps and Approve; steps in 5dive-cli-extras
 5dive route add|set|invite|rm|ls|export|import|inspect   # publish an app on 127.0.0.1:<port>; PRIVATE by
                                                # default since 0.148.0 (DIVE-9579), --public to open it
 5dive site domain add|rm|ls <domain> [<folder>]   # since 0.151.0: a client's own domain on a site folder
                                                # of yours (/srv/sites/<you>/<folder>); HTTPS automatic
-5dive helpers hire|model|list                  # since 0.151.0 (DIVE-9897): a pack seat hires a helper its
+5dive helpers hire|model|list|folder           # since 0.151.0 (DIVE-9897): a pack seat hires a helper its
                                                # OWN pack lists; ask the owner in chat first
 5dive gate-proof ...                 # root-only: mint human-proof nonces, enforce on|off|status, verify <id>
 5dive proof      ...                 # zero-human autonomy badge publisher (on/off/status/scorecard/publish/tick)
@@ -1160,6 +1163,8 @@ uses the agent's **short name** (the same one `task --assignee` expects).
 ```
 5dive heartbeat on  <name> [--every=<dur>] [--fresh|--no-fresh]   # enrol; default 30m
 5dive heartbeat off <name>                                # stop waking (keeps settings)
+5dive heartbeat fresh-sync                                # since 0.159.0, root: re-apply the fresh default to every
+                                                           # seat whose mode came from it (self-update runs it)
 5dive heartbeat install | uninstall                       # since 0.101.0, root: the cron that runs the tick (every 5 min)
 5dive heartbeat ls                                        # enrolled + next-wake + queued count
 5dive heartbeat tick                                      # root cron driver — wired at provision; don't call
@@ -1183,9 +1188,11 @@ uses the agent's **short name** (the same one `task --assignee` expects).
 
 `<dur>`: minutes (`30`), or `45m` / `2h` / `1h30m`. `--fresh` sends `/clear`
 before each task; `--no-fresh` keeps the running conversation. With neither
-flag, since 0.128.0 (DIVE-8189) fresh is ON for a seat that reports to an agent
-and has no human chat (or a pinned reviewer), off otherwise and always off on
-codex; an existing enrolment keeps its mode.
+flag, fresh is ON for a seat that reports to an agent (or a pinned reviewer)
+and off for a lead and on codex. Since 0.159.0 (DIVE-10326) that includes a
+worker that holds a chat: the chat keeps working, the model's memory restarts
+each task. A mode set by hand is kept; one that came from the default follows
+it (`heartbeat fresh-sync`).
 
 ## Memory (queryable team memory)
 
