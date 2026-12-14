@@ -154,10 +154,16 @@ cmd_quote() {
   [[ -n "$f" ]] || die "quote <file> --to-..."; file_ok "$f"; letter_args "$@"
   v=$(md_version); [[ -n "$v" ]] || die "Mailbox.bot gave no instructions version"
   q=$(quote_json "$f" "$v")
-  jq --arg who "$WHO" --arg first "$(first_line "$f")" --arg cls "$CLASS" '{
-    to: $who, first_line: $first, mail_class: $cls,
-    cost_cents, cost_display, credits_required_cents, page_count, warnings, human_review,
-    ask_the_owner: "Send a letter to \($who)\(if $first == "" then "" else ", starting \"\($first)\"" end), \($cls | gsub("_"; " ")), for \(.cost_display // "\(.cost_cents) cents")?",
+  # Two price fields: cost_cents is what this key is charged (0 on a sandbox
+  # sk_agent_test_ key); estimated_live_cost_cents is what a live key would pay.
+  jq -e '.cost_cents | type == "number"' <<<"$q" >/dev/null || die "Mailbox.bot gave no price"
+  jq --arg who "$WHO" --arg first "$(first_line "$f")" --arg cls "$CLASS" '
+    def usd: "$\(. / 100 | floor).\(. % 100 | tostring | if length == 1 then "0" + . else . end)";
+    (.test_mode == true or .estimated_live_cost_cents != null) as $test | {
+    to: $who, first_line: $first, mail_class: $cls, test_mode: $test,
+    cost_cents, cost_display, estimated_live_cost_cents, credits_required_cents, cost_breakdown,
+    page_count, warnings, human_review,
+    ask_the_owner: "Send a letter to \($who)\(if $first == "" then "" else ", starting \"\($first)\"" end), \($cls | gsub("_"; " ")), for \(.cost_display // (.cost_cents | usd))\(if $test then " (a test letter: nothing is mailed or charged; a real one would cost \(.estimated_live_cost_cents // 0 | usd))" else "" end)?",
     then: "on their yes: send with --max-cents=\(.cost_cents) --owner-said-yes"}' <<<"$q"
 }
 
@@ -165,7 +171,8 @@ cmd_send() {
   local f="${1:-}" v q cost key; shift || true
   [[ -n "$f" ]] || die "send <file> --to-... --max-cents=<quoted> --owner-said-yes"; file_ok "$f"; letter_args "$@"
   (( YES )) || die "a letter costs money and cannot be taken back: quote it, show the owner who it goes to, its first line and its price, and send only after their yes, with --owner-said-yes"
-  [[ "$MAX" =~ ^[0-9]+$ && $MAX -gt 0 ]] || die "--max-cents= is the price from quote, the one the owner said yes to"
+  # 0 is a real quote on a sandbox key; Mailbox.bot refuses (422) anything over it.
+  [[ "$MAX" =~ ^[0-9]+$ ]] || die "--max-cents= is the price from quote, the one the owner said yes to"
   v=$(md_version); [[ -n "$v" ]] || die "Mailbox.bot gave no instructions version"
   # Price it again: the owner said yes to a price, not to whatever it costs now.
   q=$(quote_json "$f" "$v"); cost=$(jq -r '.cost_cents // empty' <<<"$q")
@@ -175,17 +182,20 @@ cmd_send() {
   key="letter-$( { sha256sum <"$f" | cut -c1-32; printf '%s' "$WHO$CLASS"; } | sha256sum | cut -c1-40)"
   mb /v1/mail -X POST -H "X-Mailbox-MD-Version: $v" -H "X-Max-Cost-Cents: $MAX" -H "Idempotency-Key: $key" \
     -F "document=@$f" "${RECIPIENT[@]}" \
-    | jq --arg who "$WHO" '{id, status, to: $who, cost_cents, cost_display, test_mode, human_review}'
+    | jq --arg who "$WHO" '(.outbound_mail // .) | {id, status, to: $who, cost_cents, cost_display,
+        credit_balance_cents, test_mode, human_review}'
 }
 
 cmd_sent() {
-  if [[ -n "${1:-}" ]]; then id_ok "$1"; mb "/v1/mail/$1" | jq '{id, status, cost_display, created_at, test_mode, tracking: (.tracking_number // .tracking // null)}'
-  else mb /v1/mail -G --data-urlencode limit=20 | jq '[(.mail // .items // .data // [])[] | {id, status, cost_display, created_at}]'; fi
+  if [[ -n "${1:-}" ]]; then id_ok "$1"; mb "/v1/mail/$1" | jq '(.outbound_mail // .mail // .) | {id, status, cost_display, created_at, test_mode, tracking: (.tracking_number // .tracking // null)}'
+  else mb /v1/mail -G --data-urlencode limit=20 | jq '[(.outbound_mail // .mail // .items // .data // [])[] | {id, status, cost_display, created_at}]'; fi
 }
 
 cmd_cancel() {
   [[ -n "${1:-}" ]] || die "cancel <mail-id>"; id_ok "$1"
-  mb "/v1/mail/$1" -X DELETE | jq '{id, status}'
+  mb "/v1/mail/$1" -X DELETE | jq '(.outbound_mail // .) as $m | {id: ($m.id // null), status: ($m.status // null),
+    refunded_credits_cents: (.refunded_credits_cents // $m.refunded_credits_cents // null),
+    already_cancelled: (.already_cancelled // $m.already_cancelled // null)}'
 }
 
 verb="${1:-}"; shift || true

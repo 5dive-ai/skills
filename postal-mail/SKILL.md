@@ -32,7 +32,9 @@ It prints JSON and never prints the key.
   account or sign the owner up yourself.
 - **Which key.** An agent key (`sk_agent_…`) is right. A sandbox key
   (`sk_agent_test_…`) works the same and spends nothing: nothing is printed
-  or posted. Say so when you report a sandbox letter.
+  or posted. Its quote is $0.00 with the real price beside it
+  (`estimated_live_cost_cents`), and it sends with `--max-cents=0`. Say so
+  when you report a sandbox letter.
 - **The address is the owner's step, once.** Mailbox.bot issues the street
   address only after the owner verifies their identity and signs USPS Form
   1583 (online, with two IDs). It is US-only and costs the owner $20 a month.
