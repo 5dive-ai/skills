@@ -10,7 +10,7 @@
                          [--calendar=<name>] [--location=<l>] [--notes=<n>] [--tz=<Area/City>]
   icloud_calendar.py change <event-id> [--title=] [--start=] [--end=] [--minutes=]
                          [--location=] [--notes=] [--tz=]
-  icloud_calendar.py delete <event-id>
+  icloud_calendar.py delete <event-id> [--tz=<Area/City>]
 
 add, change and delete write NOTHING on their own: they print the owner's
 one-line question and a confirm code. Only after the owner says yes to that
@@ -679,7 +679,8 @@ def cmd_change(pos, kw):
         what.append("place: %s" % (loc or "none"))
     if notes is not None:
         what.append("new notes")
-    ask = 'Change "%s" (%s): %s?' % (title_now, show_span(cur[0], cur[1], cur[2]), "; ".join(what) or "no change")
+    zone_note = "" if (cur[2] and all_day) else " (%s)" % TZNAME
+    ask = 'Change "%s" (%s): %s%s?' % (title_now, show_span(cur[0], cur[1], cur[2]), "; ".join(what) or "no change", zone_note)
     gate(kw, plan, ask)
     drop = {"DTSTAMP", "LAST-MODIFIED", "SEQUENCE"}
     if timing:
@@ -736,7 +737,8 @@ def cmd_delete(pos, kw):
     s, e, all_day = ev_times(ev)
     title = ical_unescape(prop(ev, "SUMMARY")[1] or "")
     plan = {"verb": "delete", "url": url, "etag": etag}
-    gate(kw, plan, 'Delete "%s" (%s) from your calendar?' % (title, show_span(s, e, all_day)))
+    gate(kw, plan, 'Delete "%s" (%s%s) from your calendar?' % (
+        title, show_span(s, e, all_day), "" if all_day else " %s" % TZNAME))
     st, _, body = dav("DELETE", url, headers={"If-Match": etag} if etag else {})
     if st == 412:
         die("the event changed on the owner's side just now: nothing was deleted. Read it again and ask again", 2)

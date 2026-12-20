@@ -95,7 +95,7 @@ o=$(cal events --from=2026-12-22 --to=2026-12-22)
 
 # --- change ------------------------------------------------------------------------
 o=$(cal change "$NEW" --start="2026-12-22 15:00"); code=$(jq -r .confirm <<<"$o")
-[[ "$(jq -r .ask_the_owner <<<"$o")" == 'Change "Lunch with Anna" (Tue 22 Dec 2026, 13:00-14:30): move it to Tue 22 Dec 2026, 15:00-16:30?' ]] \
+[[ "$(jq -r .ask_the_owner <<<"$o")" == 'Change "Lunch with Anna" (Tue 22 Dec 2026, 13:00-14:30): move it to Tue 22 Dec 2026, 15:00-16:30 (Europe/Berlin)?' ]] \
   && ok "change keeps the length when only the start moves, and asks first" || bad "change ask" "$o"
 n0=$(writes); o=$(cal change "$NEW" --start="2026-12-22 15:00" --owner-said-yes --confirm="$code"); rc=$?
 put=$(jq -s -c '[.[] | select(.m=="PUT")][-1]' "$TMP/log")
@@ -126,8 +126,11 @@ done; ok "an id that is not a calendar path is refused"
 
 # --- delete ------------------------------------------------------------------------
 o=$(cal delete "$NEW"); code=$(jq -r .confirm <<<"$o")
-[[ "$(jq -r .ask_the_owner <<<"$o")" == 'Delete "Lunch with Anna" (Tue 22 Dec 2026, 15:00-16:30) from your calendar?' ]] \
-  && ok "delete asks first, naming the event and its time" || bad "delete ask" "$o"
+[[ "$(jq -r .ask_the_owner <<<"$o")" == 'Delete "Lunch with Anna" (Tue 22 Dec 2026, 15:00-16:30 Europe/Berlin) from your calendar?' ]] \
+  && ok "delete asks first, naming the event, its time and the time zone" || bad "delete ask" "$o"
+o2=$(cal delete "$NEW" --tz=Europe/London)
+[[ "$(jq -r .ask_the_owner <<<"$o2")" == 'Delete "Lunch with Anna" (Tue 22 Dec 2026, 14:00-15:30 Europe/London) from your calendar?' ]] \
+  && ok "the delete question follows --tz and names it (live run 12-20 showed the box's UTC time unnamed)" || bad "delete tz" "$o2"
 o=$(cal delete "$NEW" --owner-said-yes --confirm="$code"); rc=$?
 del=$(jq -s -c '[.[] | select(.m=="DELETE")][-1]' "$TMP/log")
 [[ $rc -eq 0 && "$(jq -r .deleted <<<"$o")" == true && "$(jq -r .if_match <<<"$del")" == \"* ]] \
