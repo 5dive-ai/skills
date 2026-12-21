@@ -40,6 +40,16 @@ done
 ok "verb runs"                    '[[ $(STOCK_STATE_DIR="$tmp/st" "$out/stock/bin/stock" Ada) == *Ada!* ]]'
 ok "verb json via env"            '[[ $(STOCK_STATE_DIR="$tmp/st" FIVEDIVE_JSON_MODE=1 "$out/stock/bin/stock" config | jq -r .ok) == true ]]'
 
+# publisher names that are special in a sed replacement (& / \) land verbatim
+for pubname in 'Smith & Sons' 'A/B Trading' 'Back\slash \1 Co'; do
+  po="$tmp/pub-${#pubname}"
+  ok "publisher '$pubname' exits 0" 'bash "$here/new-plugin.sh" pubtest "$po" --publisher="$pubname" --template="$tpl" >/dev/null 2>&1'
+  ok "publisher '$pubname' is the whole LICENSE line" '[[ $(grep "^Copyright (c) " "$po/LICENSE" 2>/dev/null) =~ ^Copyright\ \(c\)\ [0-9]+\ (.*)$ && ${BASH_REMATCH[1]} == "$pubname" ]]'
+  ok "publisher '$pubname' in the manifest" '[[ $(jq -r ".fivedive.trust.publisher" "$po/pubtest/.claude-plugin/plugin.json" 2>/dev/null) == "$pubname" ]]'
+done
+ok "Smith & Sons: exact line" 'grep -qx "Copyright (c) [0-9]* Smith & Sons" "$tmp/pub-12/LICENSE"'
+ok "LICENSE has one Copyright line" '[[ $(grep -c "^Copyright" "$tmp/pub-12/LICENSE") == 1 ]]'
+
 # refusals
 ok "bad name refused"     '! bash "$here/new-plugin.sh" Bad_Name "$tmp/x" --template="$tpl" 2>/dev/null'
 ok "existing dir refused" '! bash "$here/new-plugin.sh" stock "$out" --template="$tpl" 2>/dev/null'

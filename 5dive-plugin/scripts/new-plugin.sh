@@ -70,8 +70,13 @@ sed -i -e "s/HELLO_STATE_DIR/$envname/g" -e "3,20s/\\bhello\\b/$name/g" \
   -e "s/^  5dive \$VERB \[name\]                     print a greeting\$/  5dive \$VERB $todo arguments and what they do/" \
   -e "s/^  \*)\$/  *) # $todo replace the greeting below with your logic/" "$b"
 
-[[ -n "$publisher" && -f "$t/LICENSE" ]] \
-  && sed -i "s/^Copyright (c) \([0-9]*\) .*/Copyright (c) \\1 $publisher/" "$t/LICENSE"
+# The publisher is the owner's own text (&, /, \ included): awk reads it from
+# ENVIRON, which applies no escapes, so it never reaches a sed replacement.
+if [[ -n "$publisher" && -f "$t/LICENSE" ]]; then
+  PUB="$publisher" awk '/^Copyright \(c\) [0-9]* / { print "Copyright (c) " $3 " " ENVIRON["PUB"]; next } { print }' \
+    "$t/LICENSE" > "$tmp/lic" || exit 5
+  cat "$tmp/lic" > "$t/LICENSE"
+fi
 
 cat > "$t/$name/skills/$name/SKILL.md" <<SKILL
 ---
