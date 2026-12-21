@@ -175,7 +175,9 @@ o=$(con "${CADD[@]}"); code=$(jq -r .confirm <<<"$o")
 o=$(con "${CADD[@]}" --owner-said-yes); rc=$?
 [[ $rc -eq 2 && "$(writes)" == 0 ]] && ok "NEGATIVE CONTROL: a contact yes without the code writes nothing" || bad "contact yes no code" "rc=$rc"
 o=$(con add --name="Bob Weber" --phone="+49 30 9999" --email=bob@example.com --owner-said-yes --confirm="$code"); rc=$?
-[[ $rc -eq 2 && "$(writes)" == 0 ]] && ok "a yes to one number does not cover another: refused" || bad "contact other plan" "rc=$rc"
+[[ $rc -eq 2 && "$(writes)" == 0 ]] && grep -q '^icloud_contacts.py: .*the item or the request changed' "$TMP/err" \
+  && ok "a yes to one number does not cover another: refused, and the refusal names the contacts script, not the calendar's event" \
+  || bad "contact other plan" "rc=$rc $(cat "$TMP/err")"
 o=$(con "${CADD[@]}" --owner-said-yes --confirm="$code"); rc=$?
 put=$(jq -s -c '[.[] | select(.m=="PUT")][-1]' "$TMP/log")
 [[ $rc -eq 0 && "$(writes)" == 1 && "$(jq -r .if_none_match <<<"$put")" == '*' ]] \

@@ -50,7 +50,7 @@ UTC = dt.timezone.utc
 
 
 def die(msg, code=1):
-    sys.stderr.write("icloud_calendar.py: %s\n" % msg)
+    sys.stderr.write("%s: %s\n" % (os.path.basename(sys.argv[0]) or "icloud_calendar.py", msg))
     sys.exit(code)
 
 
@@ -547,7 +547,7 @@ def gate(kw, plan, ask):
     if kw.get("owner-said-yes") is True:
         if kw.get("confirm") == code:
             return
-        die("the owner's yes was for a different change (confirm code %s, this one is %s): the event or "
+        die("the owner's yes was for a different change (confirm code %s, this one is %s): the item or "
             "the request changed since. Show the owner the new question and ask again." %
             (kw.get("confirm") or "missing", code), 2)
     out({"saved": False, "ask_the_owner": ask, "confirm": code,
