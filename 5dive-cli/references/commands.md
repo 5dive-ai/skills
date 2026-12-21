@@ -57,9 +57,11 @@ latest at **0.113.0**, 2026-11-02) add lines marked with their own version.
                                                # Only ever piped through jq into `5dive agent send owner
                                                # --message-file=-` (SKILL.md: Ask your owner for a key):
                                                # you read where it went, never the link
-5dive secret link --save=<name> [--pair | --card | --signature] [--ttl=<minutes>]   # since 0.101.0: a login
+5dive secret link --save=<name> [--pair | --card | --signature | --document] [--ttl=<minutes>]   # since 0.101.0: a login
                                                # for agents to type into a site, no task; a new link for a saved
                                                # name replaces the value; --signature (0.159.0) the owner's signature
+                                               # --document (0.162.0): one PDF or photo, kept encrypted
+5dive secret link --tool=<id> [--ttl=<minutes>]   # since 0.160.0: a catalog tool's key, no task
 5dive secret saved [ls] [--json] | rm <name>   # saved names, never a value; root-only
 5dive tool ls [--json] | set <tool> | rm <tool>   # keys every agent sees as env vars (GH_TOKEN, FAL_KEY, AWS_*…);
                                                # set/rm root-only; your owner fills them in the app's
@@ -68,6 +70,8 @@ latest at **0.113.0**, 2026-11-02) add lines marked with their own version.
                                                # its auth key comes from your owner's one-time link
 5dive tool google client|start|poll|submit|cancel ...  # root-only: your owner signs in to Google instead of
                                                # giving a key (DIVE-5934); steps in 5dive-cli-extras
+5dive tool quickbooks|xero start|poll|cancel ...   # since 0.162.0 (DIVE-10695), root-only: one sign-in, no
+                                               # key; `tool rm quickbooks|xero` signs every agent out
 5dive tool phone status|set|off <agent>        # since 0.152.0 (DIVE-9982): an agent's own phone number
                                                # (vapi|retell|elevenlabs|twilio|telnyx); set/off root-only
 5dive wallet [show]|pay|freeze ...             # since 0.159.0 (DIVE-10565): the box's USDC wallet, behind the
@@ -86,6 +90,8 @@ latest at **0.113.0**, 2026-11-02) add lines marked with their own version.
 5dive human      add|ls|show|link|unlink|owner|recipient|rm   # the people who can CLEAR a gate (DIVE-3342)
 5dive people     ls|add|set|rm|sync|knock file|knock answer   # since 0.126.0 (DIVE-8035): who may TALK to each agent
                                                # (Telegram + Teams, one list, knock queue); writes root-only
+5dive guard      steps|ls|look|ask|block|fix|undo  # since 0.163.0 (DIVE-10767): fixed steps that stop an attack,
+                                               # each lifting after 24 hours; on|keep are the owner's
 5dive trigger    add|ls|show|deliveries|rotate|enable|disable  # signed external events -> ordinary tasks
 5dive host       unit|journal|cron ...               # hardened host remediation under the CLI-root grant
 5dive buzz       pair [--timeout=<s>] | owner [--envelope]     # ONE QR per SERVER: pair the phone as box OWNER
@@ -194,6 +200,10 @@ no-sudo surfaces — `task`, `project`, `org`, `memory search/doctor`, `usage`,
 5dive agent activity <name> [--days=1..7] [--json]   # since 0.147.0: what it did, day by day, and what each day used
 5dive agent history  <name> [--to=<n>] [--json]      # since 0.147.0: every change to its setup, newest first;
                                               # --to=<n> puts version n back (memory and work untouched)
+5dive agent context <name> [--prompt=<text>] [--cwd=<dir>] [--json]   # since 0.160.0, root: what a fresh Codex conversation
+                                              # sends first, part by part; no AI call
+5dive agent spool   [<name>] [--json]         # since 0.163.0: messages waiting for a busy seat; read-only,
+                                              # no name = your own
 5dive agent logs    <name> [--follow] [--lines=N] [--tmux]
 5dive agent send    <name> --message-file=-|--message-file=<path>
                                      [--from=<sender>] [--raw] [--wake]
@@ -214,12 +224,13 @@ no-sudo surfaces — `task`, `project`, `org`, `memory search/doctor`, `usage`,
 5dive agent <name>  tui                       # attach this terminal
 5dive agent proactive <name> [off|little|more|offer yes|not-now] [--json]   # since 0.137.0: may it message its owner first?
                                               # off (default) / little: 1 a day / more: 3 a day; only the owner raises it
-5dive agent switch <name> --to=claude|codex|grok [--account=<a>] [--no-handoff] [--handoff-wait=<s>] [--keep-model]
+5dive agent switch <name> --to=claude|codex|grok|antigravity [--account=<a>] [--no-handoff] [--handoff-wait=<s>] [--keep-model]
                                               # in place; a Hermes/OpenClaw seat: --to=claude only (0.136.0),
                                               # --keep-model keeps its own key and model
+                                              # antigravity since 0.164.0, on a Google AI sign-in
 5dive agent install <type> [--upgrade]        # install (or, with --upgrade/--force/-u, reinstall @latest) the type's
                                               # binary from that agent type's official vendor release only
-5dive agent set-account <agent> <account|default>   # alias for `agent config set auth-profile=`
+5dive agent set-account <agent> <account|default> [--switch-harness[=<harness>]]   # alias for `agent config set auth-profile=`
 ```
 
 `--provider` ids (mutually exclusive with `--defer-auth`): `openrouter google
@@ -308,6 +319,7 @@ by default) — `agent inspect <slug>` first for the full disclosure.
                                                               # since 0.96.0: answer by name or every message; --names
                                                               # is EVERY name it answers to (empty: @mention/reply only)
 5dive agent telegram-access seed-names [<name>]               # add the persona card name once; never re-adds a removed one
+5dive agent telegram rotate --agent=<name>                    # since 0.168.0, root: new bot key, old one stops at once
 5dive agent telegram-resolve-handle <name> <@handle>          # getChat — {id, isBot, displayName}
 5dive agent topic get|set <name> [--thread-id=N --chat-id=N]  # per-agent forum topic (team-bot mode)
 5dive agent cos set|verify|mint-link|claim|rotate|set-avatar  # chief-of-staff child bot management
@@ -585,6 +597,9 @@ older boards, DIVE-8295) or a project prefix; statuses are
 5dive task unpark <id|DIVE-N>                # clear a park early -> todo (unless deps still block)
 5dive task rm <id|DIVE-N>                    # delete for good (cascades subtasks + edges); no undo.
                                              # To close a row and keep it, use task cancel
+5dive task file <id|DIVE-N> [<path>|--clear]  # since 0.168.0: the step's latest output file, opened from the
+                                             # app's Tasks tab; under /home only; no path prints it
+5dive task escalate <id> --ask="<decision>"  # since 0.167.0: the owner reads this question, in plain words
 5dive task coordinator [--json]              # print the resolved org coordinator (DIVE-333/1568):
                                              #   sole role=coordinator, else the lone org root, else
                                              #   empty on ambiguity — callers must treat empty as "nobody pins"
@@ -628,6 +643,10 @@ per delivery, so the default is a spend decision the box owner makes:
 5dive config unbranded-links=on|off|default       # since 0.150.0 (DIVE-9823): a private app's link uses
                                                   #   ?app_key= and its locked page names no one; since
                                                   #   0.152.0 its install page answers at /__app/app
+5dive config unbranded-app-name=<name>|default unbranded-app-url=<https origin>|default
+                                                  # since 0.162.0: that locked page names this app instead
+5dive config memory-cap=on|off                    # since 0.169.1 (DIVE-11084): cap each agent at 90% of
+                                                  #   RAM; default off
 ```
 
 - `always` — every standard row is graded. **Our own fleet is `always`,** and a
@@ -877,7 +896,8 @@ materializes until a human approves. Always `--dry-run` first.
                     --direction=up|down [--unit=<u>] [--public] [--planner=<agent>]
                     [--review="<cron>"] [--max-new-per-cycle=<n>]
 5dive objective ls | show <name> | status|dash <name> | live <name> | shadow <name>
-5dive objective tick [<name>]                # re-measure the metric now
+5dive objective tick [<name>]                # re-measure the metric now; since 0.167.0 it runs as the
+                                             #   agent that added the objective, never as root
 5dive objective pause  <name>                # stop measurement/replanning (always allowed)
 5dive objective resume <name> [--force]      # restart; --force bypasses an OSS-33 preflight
                                              #   refusal (planner role can't currently do the work)
@@ -1237,7 +1257,9 @@ it (`heartbeat fresh-sync`).
                                              # history, never pushed; a slug's revisions survive its delete
 5dive memory restore <slug> --at=<rev> [--store=mine|wiki]   # a NEW revision, itself undoable
 5dive memory snapshot [--store=mine|wiki|all] [--message=<why>]   # commit a hand edit now (hourly anyway)
-5dive memory consolidate ... [--harness=claude|codex]   # 0.149.0 (DIVE-9653): Codex seats get the store
+5dive memory consolidate ... [--harness=claude|codex|antigravity]   # 0.149.0 (DIVE-9653): Codex seats get the store
+5dive memory sheet on|off|refresh|add|show|ls <seat> [--seed=<file>] [--cap=<3-40>]   # since 0.167.0 (DIVE-11003):
+                                             # the seat loads its owner's corrections, not its whole memory
 ```
 
 Since 0.153.0 (DIVE-10026) a low-confidence or `no_check` fact leads its search
