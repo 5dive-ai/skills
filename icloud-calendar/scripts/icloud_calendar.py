@@ -20,7 +20,7 @@ The code is bound to the exact change (and, for change and delete, to the
 event as it is now): if anything differs, nothing is written.
 
 Reads ICLOUD_LOGIN (the Apple ID) and ICLOUD_APP_PASSWORD (an app-specific
-password, Settings > Tools > iCloud Calendar in the app), ICLOUD_CALDAV_URL
+password, Settings > Tools > iCloud in the app), ICLOUD_CALDAV_URL
 (default https://caldav.icloud.com/) and the time zone from --tz, ICLOUD_TZ,
 TZ or the box. It never prints the password and never puts it in argv.
 Output is JSON on stdout. Event text (title, place, notes) can come from
@@ -50,7 +50,7 @@ UTC = dt.timezone.utc
 
 
 def die(msg, code=1):
-    sys.stderr.write("icloud_calendar.py: %s\n" % msg)
+    sys.stderr.write("%s: %s\n" % (os.path.basename(sys.argv[0]) or "icloud_calendar.py", msg))
     sys.exit(code)
 
 
@@ -68,7 +68,7 @@ BASE = os.environ.get("ICLOUD_CALDAV_URL", "https://caldav.icloud.com/")
 def need_login():
     if not LOGIN or not PASSWORD:
         die("ICLOUD_LOGIN or ICLOUD_APP_PASSWORD is not set: ask the owner to connect "
-            "iCloud Calendar under Settings > Tools in the app")
+            "iCloud under Settings > Tools in the app")
     if not BASE.startswith("https://"):
         die("ICLOUD_CALDAV_URL must be https")
 
@@ -137,7 +137,7 @@ def dav(method, url, body=None, depth=None, headers=None):
             if e.code == 401:
                 die("iCloud refused the Apple ID or the app-specific password. Ask the owner to make a "
                     "new app-specific password at account.apple.com and add it again under "
-                    "Settings > Tools > iCloud Calendar")
+                    "Settings > Tools > iCloud")
             return e.code, dict(e.headers), text
         except urllib.error.URLError as e:
             die("iCloud did not answer (%s)" % getattr(e, "reason", e))
@@ -547,7 +547,7 @@ def gate(kw, plan, ask):
     if kw.get("owner-said-yes") is True:
         if kw.get("confirm") == code:
             return
-        die("the owner's yes was for a different change (confirm code %s, this one is %s): the event or "
+        die("the owner's yes was for a different change (confirm code %s, this one is %s): the item or "
             "the request changed since. Show the owner the new question and ask again." %
             (kw.get("confirm") or "missing", code), 2)
     out({"saved": False, "ask_the_owner": ask, "confirm": code,
