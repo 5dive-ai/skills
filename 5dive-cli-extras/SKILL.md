@@ -41,7 +41,8 @@ the basic task queue. This skill is the administration surface on top of it:
   (`memory search --index` + `memory get`), org-chart writes (`5dive org set`),
   governance votes (`5dive council`, a plugin since it left core).
 - **Health and history** — fleet health, token burn and the daily standup
-  (`5dive supervisor`, `5dive usage`, `5dive digest`), machine-readable health
+  (`5dive supervisor`, `5dive usage`, `5dive digest`), blocking an attacker
+  (`5dive guard`), machine-readable health
   checks (`5dive doctor --json`, `5dive selfcheck --json`), a task's causal
   history (`5dive trace`), the current model id per alias (`5dive models`),
   seat liveness (`5dive liveness`), gate owners (`5dive human`), one agent's
@@ -222,6 +223,8 @@ sudo 5dive agent config worker-1 set model=claude-opus-4-8
 sudo 5dive agent config worker-1 set effort=high
 # effort: low|medium|high|xhigh|max — claude only; xhigh/max are Opus-tier.
 sudo 5dive agent config worker-1 set chrome=on   # Claude in Chrome (DIVE-6345)
+sudo 5dive agent context codex-1 [--prompt="<text>"] [--json]   # Codex only, since 0.160.0 (DIVE-10586): the size of
+                                       # each part a fresh conversation sends; makes no AI call
 ```
 
 `chrome=on` (claude seats, since 0.93.0) turns the extension on in the box's
@@ -238,6 +241,7 @@ side's files are kept so switching back is instant.
 sudo 5dive agent switch worker-1 --to=codex [--account=<account|default>]
 sudo 5dive agent switch worker-1 --to=claude --no-handoff   # skip the handoff note
 sudo 5dive agent switch worker-1 --to=grok   # since 0.111.0 (DIVE-7414); refused after `5dive grok disable`
+sudo 5dive agent switch worker-1 --to=antigravity   # since 0.164.0 (DIVE-10805), on a Google AI sign-in; and back
 sudo 5dive agent switch hermes-1 --to=claude [--keep-model]   # since 0.136.0: Hermes/OpenClaw -> Claude only
 ```
 
@@ -318,8 +322,9 @@ sudo 5dive account login acme-prod --type=claude
 
 sudo 5dive agent set-account worker-1 acme-prod --json   # rebind + restart
 sudo 5dive agent set-account worker-1 default --json     # clear the override
-# An account for ANOTHER harness (Claude, ChatGPT, Grok) is refused unless
-# --switch-harness, which runs `agent switch` for you.
+# An account for ANOTHER harness (Claude, ChatGPT, Grok, Google AI) is refused
+# unless --switch-harness, which runs `agent switch` for you. Since 0.164.0 it
+# can name the harness you mean: --switch-harness=antigravity.
 sudo 5dive agent set-account worker-1 chatgpt-team --switch-harness --json
 
 # Your own AI server (Ollama, vLLM, an office GPU box), since 0.115.0 (DIVE-7568).
@@ -444,6 +449,15 @@ That is for a value you already hold. To get a key FROM the owner, file a
 secret gate with `--connector=tools` so they paste it through a one-time link
 and every agent sees it as an env var. Never ask for it in chat. The core
 skill's "Ask your owner for a key" recipe covers this.
+
+**A bot key may have leaked** (since 0.168.0, DIVE-10997): this gives the bot a
+new key and restarts the agent on it; the old key stops at once. It works for a
+bot made with the Connect Telegram tap or by your Chief of Staff bot. One made
+in BotFather can only be reset there, and the command says how.
+
+```bash
+sudo 5dive agent telegram rotate --agent=worker-1
+```
 
 Who may talk to the bot is governed by `access.json` (no restart needed —
 the plugin re-reads per message):
@@ -578,6 +592,28 @@ to get past the ask: a second ask is a second payment.** It pays wallet
 addresses only; a token-account address (what invoices and exchange deposit
 pages often show) is refused, because money sent there is lost. `create`,
 `caps`, `approve`/`decline` and `unfreeze` are the owner's, refused from a seat.
+
+### Stop an attack: `5dive guard` (since 0.163.0, DIVE-10767)
+
+A fixed list of steps a security agent may take by itself, each only after the
+owner turned it on: `ip` (one address), `key` (one login key a person added),
+`user` (one user), `port` (one port). Every block lifts by itself after 24
+hours, and the owner gets a card with Undo and Keep.
+
+```bash
+5dive guard steps [--json]                    # what is on, for which agent
+5dive guard look auth-fails|logins|ports|users|keys|cron [--since=<unix time>] [--json]   # read-only
+5dive guard ask ip --why="<one line>"         # the owner gets one Turn on card; wait for it
+5dive guard block ip 203.0.113.7 --why="<what it did>"
+5dive guard fix port 8080/tcp --why="<what was found, the risk, how>"   # since 0.167.0: offer ONE fix
+5dive guard ls [--all] | undo <id>             # undo: only a block you made
+```
+
+You run these without sudo; the box checks who you are. `on` and `keep` are the
+owner's; `off <step>` works for the owner and for the agent it is on for. `block` reaches only a key, user or port that appeared after the step
+was turned on; for something older use `fix`, which the owner's Apply tap runs
+(never you) and which stays until they undo it. The box's own addresses, anyone
+logged in within 30 days, 5dive's servers and the SSH port are never blocked.
 
 ### Widen an existing seat's grants: `agent grant`
 
@@ -776,7 +812,14 @@ tier, within 90 days) and prefills the recommendation, citing it on the
 alert — never overrides an explicit `--recommend`.
 
 **Flag for attention:** `task escalate <id>` bumps priority a tier (capped
-at urgent) and pings the owner + paired human, without filing a gate.
+at urgent) and pings the owner + paired human, without filing a gate. Since
+0.167.0 (DIVE-11016) `--ask="<the decision, in plain words>"` puts that
+question in the message, sent through the row agent's team channel; the
+heartbeat does the same for a step it gave up on.
+
+**Show the latest file on a row:** `task file <id> <path>` (since 0.168.0,
+DIVE-11021) attaches a step's newest output, and the app's Tasks tab opens it.
+The file must be under /home; a new one replaces the last; `--clear` removes it.
 
 **Bulk-clear as the paired human:** `task clear-recs --channel-proof=<chat_id>
 [--only=<id>]` clears every eligible low-risk gate (tier<2, has a
@@ -999,6 +1042,10 @@ want to move rather than decomposing work.
 5dive objective resume <name> [--force]   # --force bypasses a preflight refusal
 ```
 
+Since 0.167.0 (DIVE-10993) the metric command runs as the agent that added the
+objective, never as root. Added from a root login, it has no such agent: the
+command is not run and the reading is a gap (exit 126). Add it from your own seat.
+
 **Self-steer it:** `objective replan <name>` drives one cycle — a planner
 proposes a diff (new/reprioritized/cancelled tasks) toward the target,
 validated like a `goal add` plan:
@@ -1164,6 +1211,17 @@ and the nightly pass too (`consolidate --harness=codex`, DIVE-9653). Since
 0.153.0 a low-confidence or `no_check` fact reads "UNCHECKED, treat as a lead"
 in search and get. `5dive agent memory <name> [--search=<text>|--forget=<id>]`
 (0.148.0, DIVE-9578) shows the owner what an agent stored about them.
+
+**Run a seat on its owner's corrections only** (since 0.167.0, DIVE-11003):
+instead of its whole stored memory, the seat loads one short sheet of the
+owner's newest corrections. Its files stay on disk and `5dive memory search`
+still finds them. It takes effect at the seat's next restart.
+
+```bash
+sudo 5dive memory sheet on worker-1 [--seed=<file>] [--cap=<3-40>]   # 30 lines in all unless --cap
+sudo 5dive memory sheet add worker-1 "<correction>"
+5dive memory sheet show worker-1               # also: ls; root: refresh <seat>|--all, off <seat>
+```
 
 ## Publish zero-human evidence: `5dive proof`
 
@@ -1542,6 +1600,16 @@ sudo 5dive tool rm tailscale                                    # leave it
 # (github, vercel, stripe, cloudflare, meta, elevenlabs, fal, higgsfield,
 #  aws, bitrix24, amocrm, hubspot, pipedrive, notion, asana, calendly, lexoffice,
 #  sevdesk, holded). Any other app: `tool set <id> --env="APP_LOGIN APP_TOKEN"`.
+# mailbox (0.160.0, DIVE-10569): the owner's Mailbox.bot, a postal address and
+# paper letters; takes the agent key (sk_agent_...) only. icloud-calendar
+# (0.169.0, DIVE-10823): the owner's Apple ID plus an app-specific password,
+# never the Apple ID's own. Send the owner `secret link --tool=<id>` for either.
+# QuickBooks and Xero sign in instead of taking a key (0.162.0, DIVE-10695), in
+# the app's Settings → Tools. Root-only verbs the app runs:
+#   5dive tool quickbooks|xero start | poll <session> | cancel <session>
+#   5dive tool rm quickbooks|xero      # signs every agent out
+# Agents then see QUICKBOOKS_ACCESS_TOKEN, QUICKBOOKS_REALM_ID and
+# QUICKBOOKS_API_BASE, or XERO_ACCESS_TOKEN and XERO_TENANT_ID, kept fresh.
 # Google signs in instead of taking a key — one sign-in serves every agent
 # (DIVE-5934). Your owner does it in the app: Settings → Tools → Google opens
 # Google's page on their phone, so nothing passes through you. Since 0.159.0
@@ -1687,6 +1755,8 @@ what `update` would install, not the newest tag (DIVE-6049). `doctor
 --category=registry` warns `registry/parked-running` for a seat parked in the
 registry whose unit still runs — its update restart is held (since 0.93.1,
 DIVE-6382): `agent stop` it if the park is real, `agent start` if stale.
+Agents have no memory cap by default. `sudo 5dive config memory-cap=on` (since
+0.169.1, DIVE-11084) stops only a job past 90% of the server's memory.
 `5dive self-update` upgrades the CLI + plugins and **restarts every agent on
 the host** — never run it casually from an agent session.
 
@@ -1704,6 +1774,6 @@ See `5dive-cli`'s `references/commands.md`, `exit-codes.md`, and `paths.md`
 for full flag detail, and `sudo 5dive --help` / `sudo 5dive <noun> --help`
 as the ultimate authority if a flag here is rejected.
 
-_Synced to 5dive CLI **0.159.0** (commit `81221a33`, 2026-12-14). A given box's
+_Synced to 5dive CLI **0.170.0** (commit `f8672a27`, 2026-12-21). A given box's
 binary can lag by up to a day behind main (nightly update channel) — trust
 `5dive --help` if they differ._

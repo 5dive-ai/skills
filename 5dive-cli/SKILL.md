@@ -282,7 +282,9 @@ Scheduled sends (cron, systemd timers) need `--wake`: without it a send into a
 stopped agent fails with exit 8 and is dropped — there is no queue and no retry.
 `--wake` starts the unit and delivers once the prompt is up. It needs root,
 refuses an agent stopped on purpose (`desiredState=stopped`), and its worst case
-is 105s — size a timer's `TimeoutStartSec` above that.
+is 105s — size a timer's `TimeoutStartSec` above that. Since 0.170.0 it uses
+your seat's own sudo grant by itself; without one it is refused and names who
+can run it.
 
 **See what a teammate is doing right now** (since 0.106.0, DIVE-7143):
 `5dive agent peek <name> [--lines=N]` prints its live pane (default 80 lines,
@@ -314,8 +316,10 @@ MSG
 for a terse final summary if you need something clean to parse.
 
 A send to a **busy** seat is spooled, not typed: it still exits 0, but its
-audit row carries `queued=1 spool_depth=N`, and the spool drains on the
-heartbeat's tick, minutes apart — not the moment the seat goes idle. A scoped
+audit row carries `queued=1 spool_depth=N`. Since 0.163.0 (DIVE-10752) a
+Claude seat gets it when its current turn ends, one message per turn; other
+seats get it on the heartbeat's tick, minutes apart. `5dive agent spool` lists
+what is waiting for you, read-only. A scoped
 `ask` (one standard seat asking another) whose question was spooled says
 "queued, not asked" with `queued:true`; a scoped `ask` that times out no
 longer claims a DELIVERY failure, it names the audit row to check (since
@@ -324,6 +328,7 @@ longer claims a DELIVERY failure, it names the audit row to check (since
 Since 0.141.0 (DIVE-8957) a send that was typed into the seat but whose
 submit was never seen exits **12** (`unconfirmed`, `sent:false`) instead of
 reporting OK: the text sits in the receiver's composer, unsent. Retry later.
+Since 0.170.0 its last line starts with `error:`, never `OK —`.
 A spooled send to a busy seat (`queued:true`) still exits 0.
 
 If a user pings you on a Telegram/Discord chat where the target agent's bot
@@ -702,6 +707,16 @@ photo of it) and type the name to print under it. You sign with it only
 through a step they approve each time: `5dive browser sign-pdf <file.pdf>
 --with=<name> …`, or an upload step with `"saved":"<name>.image"`.
 
+**A document your owner keeps on the box** (since 0.162.0, DIVE-10699):
+`secret link --save=<name> --document` gives them a page to pick one PDF or
+photo (up to 20 MB: company papers, an ID, a contract), kept encrypted on the
+box. You use it only through a step they approve each time: a `5dive browser`
+upload step with `"saved":"<name>.doc"`, or `doc-read`.
+
+**A tool's key, with no task** (since 0.160.0, DIVE-10569): `secret link
+--tool=<id>` is the same one-time page for any tool that takes a key
+(`--tool=mailbox`, `--tool=icloud-calendar`), one box per value.
+
 **A key for one team only** (DIVE-10041): `task need --type=secret
 --connector=team` asks for a key that only your team's agents read
 (`/etc/5dive/connectors/teams/<team>.sh`, from their next command), not every
@@ -861,6 +876,7 @@ routing decision without running anything.
 - `references/exit-codes.md` — exit codes & error classes.
 - `references/paths.md` — on-disk state layout (only for debugging).
 - `5dive-cli-extras` skill — `5dive people` (who may talk to each agent),
+  `5dive guard` (block an attacker for 24 hours, once the owner allows it, 0.163.0),
   `5dive team freedom` (how much each agent does without asking), `agent
   proactive` (may it message its owner first), self-improving loops, the office
   chat server (`5dive local`), `5dive handover` (was `5dive helper`), `5dive helpers` (a pack seat hires
@@ -877,6 +893,6 @@ this skill conflicts with what the running binary accepts, trust the
 binary — run `sudo 5dive --help` or `sudo 5dive agent <sub> --help`
 directly and follow that.
 
-_Synced to 5dive CLI **0.159.0** (commit `81221a33`, 2026-12-14). A given box's
+_Synced to 5dive CLI **0.170.0** (commit `f8672a27`, 2026-12-21). A given box's
 binary can lag by up to a day behind main (nightly update channel) — trust
 `5dive --help` if they differ._
