@@ -123,6 +123,20 @@
       "expect_selected": ["phone-assistant"],
       "expect_not_selected": [],
       "assertions": ["Asking the agent to phone someone for the owner, in another language, selects phone-assistant"]
+    },
+    {
+      "id": 18,
+      "prompt": "We need all our agents to be able to look up an order's shipping status in our warehouse system. The server has no command for that. Build it.",
+      "expect_selected": ["5dive-plugin"],
+      "expect_not_selected": ["loops", "find-loops"],
+      "assertions": ["Asking for a new, lasting command for every agent on the server selects 5dive-plugin"]
+    },
+    {
+      "id": 19,
+      "prompt": "Write a quick Python script that renames these CSV files by date.",
+      "expect_selected": [],
+      "expect_not_selected": ["5dive-plugin"],
+      "assertions": ["A one-off local script does not load 5dive-plugin"]
     }
   ]
 }
