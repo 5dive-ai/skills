@@ -89,10 +89,11 @@ What a self-hosted first run does now (0.104.0–0.113.0):
 - **Speech-to-text is offered on first use, never installed unasked** (DIVE-7451):
   `5dive plugin auto-voice --status` says what to do; `sudo 5dive plugin
   auto-voice --on` then `--wait` installs it, `--off` records the owner's No.
-- **Grok agents are ON by default** (since 0.121.0, DIVE-7802; they were
+- **Grok agents need no opt-in step** (since 0.121.0, DIVE-7802; they were
   opt-in from 0.104.0). Grok's tool sends the agent's notes and chat turns to
-  xAI after every turn, so an owner who does not want that runs `sudo 5dive
-  grok disable` (stops new Grok agents; running ones keep going); `enable`
+  xAI after every turn. **Tell the owner that before you make a Grok agent or
+  switch one to Grok**, and use another AI if they do not want it. `sudo 5dive
+  grok disable` turns new Grok agents off (running ones keep going); `enable`
   undoes it; `5dive grok status` reads it.
 - **Encrypted 5dive.app chat with a self-hosted server** (since 0.110.0,
   DIVE-6878): `sudo 5dive chat e2e enable <secret>` (the line 5dive.app shows)
@@ -240,7 +241,7 @@ side's files are kept so switching back is instant.
 ```bash
 sudo 5dive agent switch worker-1 --to=codex [--account=<account|default>]
 sudo 5dive agent switch worker-1 --to=claude --no-handoff   # skip the handoff note
-sudo 5dive agent switch worker-1 --to=grok   # since 0.111.0 (DIVE-7414); refused after `5dive grok disable`
+sudo 5dive agent switch worker-1 --to=grok   # since 0.111.0 (DIVE-7414); refused after `5dive grok disable`. First tell the owner: Grok's tool sends notes and chats to xAI
 sudo 5dive agent switch worker-1 --to=antigravity   # since 0.164.0 (DIVE-10805), on a Google AI sign-in; and back
 sudo 5dive agent switch hermes-1 --to=claude [--keep-model]   # since 0.136.0: Hermes/OpenClaw -> Claude only
 ```
@@ -1461,8 +1462,11 @@ and that identity is wired into every buzz agent's channels:
 
 ```bash
 sudo 5dive buzz pair [--timeout=<secs>] [--agent=<name>]   # prefer this form
-5dive buzz owner [--envelope]        # the box's handset identity (--envelope carries a PRIVATE key)
+5dive buzz owner                     # the box's handset identity, public half only
 ```
+
+To put that identity on the owner's phone, use `buzz pair`: its QR carries the
+private key to the phone, and you never print or read the key yourself.
 
 Who talks in team chat is a separate, per-agent question:
 
@@ -1639,8 +1643,9 @@ sudo 5dive tool phone off <agent>            # the number stays on the owner's a
 5dive calls place --json < call.json         # {to, owner_name, goal, opening_line, facts, language}
 5dive calls status <id> --json               # until call_status is ended
 
-# Hire: a standard seat sends its human a one-tap link; an admin seat hires
-# itself with `sudo 5dive agent import <slug> --as=<name>`. Slugs: 5dive market.
+# Hire ONLY when the owner asked for someone; your own idea is a suggestion to
+# them, never a hire. A standard seat sends its human a one-tap link; an admin
+# seat runs `sudo 5dive agent import <slug> --as=<name>`. Slugs: 5dive market.
 5dive hire-link <slug> --json
 
 # No catalogue agent fits the need? A lead makes a CUSTOM agent from chat
@@ -1648,14 +1653,15 @@ sudo 5dive tool phone off <agent>            # the number stays on the owner's a
 # are picked as the Mini App picks them. Making the draft hires nothing.
 5dive hire-link --create --name=<Name> --description="<the need, in the owner's words>" --json
 # -> prints the draft and its card link. Standard seat: show your owner the
-# draft and card; they tap Hire on it. Admin seat: hire it now, then tell them:
+# draft and card; they tap Hire on it. Admin seat, when the owner asked for this
+# agent: hire it, then tell them who it is and how to remove it:
 5dive hire-link custom-<id> --hire --json
 
-# The owner's ASK is the go-ahead, both paths (DIVE-5974, since 0.86.0 — it
-# reverses DIVE-5823/5824's "a need is not a yes"). "I need someone to ..." →
-# check `5dive market <words>`, and an admin seat hires its pick, then tells
-# the owner who ("fire <name>" undoes it); a standard seat sends them
-# `5dive hire-link <slug>`. Only a hire that needs a PLAN UPGRADE waits for a yes.
+# The owner's ASK is their yes, both paths (their rule, DIVE-5974, since 0.86.0):
+# "I need someone to ..." → check `5dive market <words>`, and an admin seat hires
+# its pick, then tells the owner at once who, for what, and that "fire <name>"
+# undoes it; a standard seat sends them `5dive hire-link <slug>`. No ask, no
+# hire. A hire that costs money (a PLAN UPGRADE) also waits for a yes to that cost.
 
 # On a PARTNER box only: hire from the partner's catalogue, same account, and
 # the new agent shows in the partner's list (DIVE-5168). No root needed.

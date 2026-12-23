@@ -108,5 +108,16 @@ for dir in "$bundle" 5dive-cli-extras; do
   done < <(find "$dir" -name '*.md' -print0)
 done
 
+# DIVE-11352 — Snyk W007: `buzz owner --envelope` prints the box's private key.
+# The owner's phone gets it from `buzz pair`; no skill shows the printing form.
+for dir in "$bundle" 5dive-cli-extras; do
+  [[ -d "$dir" ]] || continue
+  if hits=$(grep -rEn -- 'buzz.*--envelope' "$dir"); then
+    echo "FAIL: $dir/ shows \`buzz owner --envelope\`, which prints a private key into the agent's output; leave the flag out (Snyk W007, DIVE-11352):" >&2
+    echo "$hits" >&2
+    found=1
+  fi
+done
+
 ((found == 0)) || exit 1
 echo "OK — $bundle/ documents none of: ${excluded[*]}; every SKILL.md auth poll is piped; no skill lets a key arrive by chat; every key and token flag reads stdin; the agent never holds a key or code value; every one-time link goes from the CLI to the owner"

@@ -26,10 +26,11 @@ start_stub() {
 export SSL_CERT_FILE="$TMP/cert.pem" ICLOUD_CALDAV_URL="https://127.0.0.1:$PORT/" ICLOUD_CARDDAV_URL="https://127.0.0.1:$PORT/" ICLOUD_TZ=Europe/Berlin
 # Tests never reach Apple: every host points at the stubs.
 export ICLOUD_IMAP_HOST=127.0.0.1 ICLOUD_SMTP_HOST=127.0.0.1 ICLOUD_IMAP_PORT=1 ICLOUD_SMTP_PORT=1
-# The stub's fake app-specific passwords, built by reference (an export guard
-# refuses a literal credential assignment in a skill).
-GOOD_PW="abcd-efgh-$(printf ijkl)-mnop" WRONG_PW="wxyz-wxyz-$(printf wxyz)-wxyz"
+# The stub's fake app-specific passwords, in Apple's four-by-four shape.
+GOOD_PW=abcd-efgh-ijkl-mnop WRONG_PW=wxyz-wxyz-wxyz-wxyz
 export ICLOUD_LOGIN=owner@icloud.com ICLOUD_APP_PASSWORD="$GOOD_PW"
+# The same fake login for this test's own curl calls to the stub.
+printf 'user = "%s:%s"\n' "$ICLOUD_LOGIN" "$GOOD_PW" > "$TMP/stub-login"
 cal() { python3 "${SCRIPT_UNDER_TEST:-$SCRIPT}" "$@" 2>"$TMP/err"; }
 writes() { jq -s '[.[] | select(.m == "PUT" or .m == "DELETE")] | length' "$TMP/log"; }
 
@@ -108,7 +109,7 @@ put=$(jq -s -c '[.[] | select(.m=="PUT")][-1]' "$TMP/log")
   || bad "change write" "rc=$rc $o $(cat "$TMP/err")"
 DENT="home/dentist.ics"
 o=$(cal change "$DENT" --title="Dentist (moved)"); code=$(jq -r .confirm <<<"$o")
-curl -sk -u owner@icloud.com:abcd-efgh-ijkl-mnop -X POST "https://127.0.0.1:$PORT/_touch" >/dev/null
+curl -sk -K "$TMP/stub-login" -X POST "https://127.0.0.1:$PORT/_touch" >/dev/null
 n0=$(writes); o=$(cal change "$DENT" --title="Dentist (moved)" --owner-said-yes --confirm="$code"); rc=$?
 [[ $rc -eq 2 && "$(writes)" == "$n0" ]] && ok "the event changed on the iPhone after the yes: refused, nothing written" \
   || bad "stale yes" "rc=$rc $o"
@@ -193,7 +194,7 @@ put=$(jq -s -c '[.[] | select(.m=="PUT")][-1]' "$TMP/log"); b=$(jq -r .body <<<"
   && [[ "$(grep -c '^TEL' <<<"$b")" == 1 ]] && grep -q '+49 30 5555' <<<"$b" && grep -q '^FN:Bob Weber' <<<"$b" && grep -q bob@example.com <<<"$b" \
   && ok "on the yes: one PUT with If-Match; the number replaced, name and email kept" || bad "contact change" "rc=$rc $b"
 o=$(con change card/anna.vcf --email=anna@new.example); code=$(jq -r .confirm <<<"$o")
-curl -sk -u owner@icloud.com:abcd-efgh-ijkl-mnop -X POST "https://127.0.0.1:$PORT/_touch" >/dev/null
+curl -sk -K "$TMP/stub-login" -X POST "https://127.0.0.1:$PORT/_touch" >/dev/null
 n0=$(writes); o=$(con change card/anna.vcf --email=anna@new.example --owner-said-yes --confirm="$code"); rc=$?
 [[ $rc -eq 2 && "$(writes)" == "$n0" ]] && ok "the card changed on the iPhone after the yes: refused, nothing written" || bad "contact stale" "rc=$rc"
 o=$(con change card/friends.vcf --name=x); rc=$?

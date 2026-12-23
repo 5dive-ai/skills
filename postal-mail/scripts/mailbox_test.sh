@@ -32,10 +32,10 @@ esac
 SH
 chmod +x "$T/bin/curl"
 export PATH="$T/bin:$PATH" FAKE_LOG="$T/log"
-# A fixture key in a lowercase name, reaching the real name by reference: a
-# literal KEY=<long value> here would trip the agent-export secret check (DIVE-10149).
-fixture_key=sk_agent_test_FIXTUREkeyNOTreal0000
-export MAILBOX_BOT_API_KEY=$fixture_key
+# A 5dive box loads the owner's saved keys into every bash script (BASH_ENV):
+# without this the test would run on, and on a failure could print, the real one.
+unset BASH_ENV
+export MAILBOX_BOT_API_KEY=fake-key
 unset MAILBOX_BOT_URL
 printf 'Dear Jane,\nThe lease ends in March.\n' >"$T/letter.txt"
 TO=(--to-name="Jane Doe" --to-line1="1 Main St" --to-city=Austin --to-state=TX --to-zip=78701)
@@ -76,7 +76,7 @@ reset; bash "$here/mailbox.sh" send "$T/letter.txt" "${TO[@]}" --max-cents=200 -
 k2=$(grep -v dry_run=true "$T/log" | grep POST | grep -o 'Idempotency-Key: letter-[0-9a-f]*')
 [[ -n "$k1" && "$k1" == "$k2" ]] && ok "the same letter to the same address keeps one idempotency key" || bad "idem" "$k1 / $k2"
 
-! grep -q "$fixture_key" "$T/log" && grep -q "Bearer $fixture_key" "$T/log.stdin" \
+! grep -q "$MAILBOX_BOT_API_KEY" "$T/log" && grep -q "Bearer $MAILBOX_BOT_API_KEY" "$T/log.stdin" \
   && ok "the key rides stdin, never argv" || bad "key in argv" "$(cat "$T/log")"
 
 reset

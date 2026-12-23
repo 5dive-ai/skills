@@ -6,7 +6,7 @@ description: >-
   Telnyx, Twilio or Microsoft Teams number. Use when the owner asks you to answer
   their phone, take calls, get a number, phone someone for them (book, ask,
   confirm), or a site sends a text code to sign up.
-version: 1.6.0
+version: 1.6.1
 license: MIT
 ---
 

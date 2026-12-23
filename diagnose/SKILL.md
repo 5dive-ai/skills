@@ -107,8 +107,12 @@ free -h
 ```
 
 If an agent OOM-killed, systemd shows `status=1/KILLED` and journalctl shows
-`Killed process`. The fix is usually `sudo 5dive agent rm <heavy-agent>` or
-adding swap.
+`Killed process`. The fix is usually adding swap (below), or fewer agents
+running at once. Which agent to stop is the owner's choice: name the heavy one
+and what it is working on, and ask. On their yes, `sudo 5dive agent stop <name>`
+frees its memory and keeps the agent; `sudo 5dive agent start <name>` brings it
+back. Never remove an agent (`agent rm`) to free memory unless the owner asked
+for that agent to be removed.
 
 ### 6. Skill integrity
 
@@ -168,8 +172,22 @@ sudo 5dive agent list --json | jq '.data.agents["<name>"].status'
 ### Free disk space fast
 
 ```bash
-sudo journalctl --vacuum-size=200M
-docker system prune -f 2>/dev/null || true
+sudo journalctl --vacuum-size=200M   # drops the oldest system logs, keeps 200 MB
+```
+
+Docker's leftovers can be the owner's own work, so look first and delete nothing:
+
+```bash
+docker system df                                    # how much could be freed
+docker ps -a --filter status=exited --filter status=created   # the stopped containers that would go
+```
+
+Tell the owner what would go: every stopped container (with any data kept only
+inside it), unused networks, untagged images and the build cache. Name the
+containers and the space it frees, and ask. Only after their yes:
+
+```bash
+docker system prune -f   # -f skips Docker's own question: the owner's yes is the answer to it
 ```
 
 ### Re-authenticate a type
@@ -183,6 +201,11 @@ sudo 5dive agent auth start <type> --json
 # Relay the URL to the user; they paste back the callback code, which goes in on stdin:
 printf '%s\n' "$CODE" | sudo 5dive agent auth submit <session_id> --code=- --json
 ```
+
+The code the user pastes is a one-time answer to the link you just sent. It
+works once, only for that sign-in, and is not a password or a key. Pass it on
+at once and never repeat it. An API key or password is different: never ask for
+one in chat.
 
 ### Add swap (if OOM is the culprit)
 
@@ -231,6 +254,7 @@ not a finding.
 
 1. **Read before writing.** Run checks before attempting fixes.
 2. **Fix one thing at a time.** Each fix should be verifiable — rerun the relevant check after each action.
-3. **Never touch production credentials.** If you find a misconfigured key, report it; don't rotate it without explicit user approval.
-4. **Security audit is opt-in.** Never run the security section automatically.
-5. **Surface uncertainty.** If you can't determine the root cause, say so clearly rather than guessing.
+3. **Ask before you delete.** Say what would go and wait for the owner's yes: containers, images, files, an agent.
+4. **Never touch production credentials.** If you find a misconfigured key, report it; don't rotate it without explicit user approval.
+5. **Security audit is opt-in.** Never run the security section automatically.
+6. **Surface uncertainty.** If you can't determine the root cause, say so clearly rather than guessing.

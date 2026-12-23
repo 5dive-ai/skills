@@ -94,7 +94,7 @@ latest at **0.113.0**, 2026-11-02) add lines marked with their own version.
                                                # each lifting after 24 hours; on|keep are the owner's
 5dive trigger    add|ls|show|deliveries|rotate|enable|disable  # signed external events -> ordinary tasks
 5dive host       unit|journal|cron ...               # hardened host remediation under the CLI-root grant
-5dive buzz       pair [--timeout=<s>] | owner [--envelope]     # ONE QR per SERVER: pair the phone as box OWNER
+5dive buzz       pair [--timeout=<s>] | owner                  # ONE QR per SERVER: pair the phone as box OWNER
                                                                # since 0.102.0 needs `5dive plugin install buzz`
 5dive ui         [--port=8735] [--host=127.0.0.1]    # local web UI: org chart, queue, gates (read-only, no sign-in)
 5dive acp                            # speak ACP over stdio, spawned BY a client (Buzz, Zed) — not interactive

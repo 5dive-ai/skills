@@ -32,11 +32,12 @@ esac
 SH
 chmod +x "$T/bin/curl"
 export PATH="$T/bin:$PATH" FAKE_LOG="$T/log"
-# Fixture values sit in lowercase names and reach the TWILIO_* names by reference:
-# a literal NAME_TOKEN=<long value> here trips the agent-export secret check, and
-# every agent with this skill then could not be exported (DIVE-10149).
-fixture_token=FAKEsecretTOKEN0123456789abcdef
-export TWILIO_ACCOUNT_SID=AC0123456789abcdef0123456789abcdef TWILIO_AUTH_TOKEN=$fixture_token
+# A 5dive box loads the owner's saved keys into every bash script (BASH_ENV).
+# Without this, twilio.sh would run on the real login and a failing check would
+# print it.
+unset BASH_ENV
+# Fake logins, short and plainly fake.
+export TWILIO_ACCOUNT_SID=ACfakeFIXTURE TWILIO_AUTH_TOKEN=fake-token
 unset VAPI_API_KEY RETELL_API_KEY
 
 out=$(bash "$here/twilio.sh" buy +15551230000 2>&1); rc=$?
@@ -61,8 +62,7 @@ out=$(bash "$here/twilio.sh" code 5551230000 2>&1); rc=$?
 
 # An API key (SK...) in place of the Account SID: requests go to the key's own
 # account, and Vapi gets the key and its secret, not an auth token.
-fixture_key_secret=FAKEkeySECRETfixture
-export TWILIO_ACCOUNT_SID=SKkeyFIXTURE TWILIO_AUTH_TOKEN=$fixture_key_secret VAPI_API_KEY=FAKEvapiFIXTURE
+export TWILIO_ACCOUNT_SID=SKkeyFIXTURE TWILIO_AUTH_TOKEN=fake-secret VAPI_API_KEY=fake-vapi-key
 : >"$T/log"; : >"$T/log.body"
 out=$(bash "$here/twilio.sh" code +15551230000 --wait=5 2>&1); rc=$?
 [[ $rc == 0 && "$out" == *"code: 482913"* ]] && grep -q 'Accounts/ACmainFIXTURE/Messages.json' "$T/log" \
@@ -71,7 +71,7 @@ out=$(bash "$here/twilio.sh" code +15551230000 --wait=5 2>&1); rc=$?
 out=$(bash "$here/twilio.sh" to-vapi +15551230000 2>&1); rc=$?
 b=$(cat "$T/log.body")
 [[ $rc == 0 ]] && jq -e '.twilioAccountSid == "ACmainFIXTURE" and .twilioApiKey == "SKkeyFIXTURE"
-    and .twilioApiSecret == "FAKEkeySECRETfixture" and (has("twilioAuthToken") | not) and .smsEnabled == false' <<<"$b" >/dev/null \
+    and .twilioApiSecret == "fake-secret" and (has("twilioAuthToken") | not) and .smsEnabled == false' <<<"$b" >/dev/null \
   && ok "to-vapi with an API key sends the account, the key and its secret" || bad "to-vapi api key" "rc=$rc $out $b"
 : >"$T/log"
 out=$(bash "$here/twilio.sh" buy +15551230000 2>&1); rc=$?
