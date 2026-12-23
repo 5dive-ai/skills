@@ -857,11 +857,11 @@ call it. `--from` defaults to your `agent-*` name (or `SUDO_USER` under sudo).
 ## Projects (ident namespaces for the queue)
 
 ```
-5dive project add <key> --prefix=FROG [--name=<text>] [--goal=<text>]
-                        [--folder=<path>] [--lead-agent=<agent>]   # prefix defaults to upper(key)
+5dive project add <project> --prefix=FROG [--name=<text>] [--goal=<text>]
+                        [--folder=<path>] [--lead-agent=<agent>]   # prefix defaults to the name in capitals
 5dive project ls
-5dive project show <key>                     # detail + the task_deps graph (topological layers, critical path)
-5dive project set-status <key> <status>      # DIVE-4680: active | complete | archived | binned | backlogged
+5dive project show <project>                     # detail + the task_deps graph (topological layers, critical path)
+5dive project set-status <project> <status>      # DIVE-4680: active | complete | archived | binned | backlogged
 ```
 
 Tasks filed with `--project=<key>` number per project (`FROG-1`, `FROG-2`, …).
