@@ -21,7 +21,7 @@ import sys
 import threading
 
 IPORT, SPORT, CERT, KEY, LOG = int(sys.argv[1]), int(sys.argv[2]), sys.argv[3], sys.argv[4], sys.argv[5]
-USER, PW = "owner@icloud.com", "abcd-efgh-" + "ijkl-mnop"
+USER, PW = "owner@icloud.com", "abcd-efgh-ijkl-mnop"
 CTX = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
 CTX.load_cert_chain(CERT, KEY)
 LOCK = threading.Lock()

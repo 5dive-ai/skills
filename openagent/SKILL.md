@@ -428,8 +428,12 @@ provisions a fresh agent under `<name>` through the normal import flow.
   required set (id, name, role, `face.anchor`, voice, behavior); a malformed
   file is rejected before anything is provisioned.
 - **Identity, not secrets.** A persona carries who the agent *is*, never
-  credentials. Give the new agent its own token/auth at import time via
-  `--channels` (+ `--telegram-token=` / `--discord-token=`) or an auth profile.
+  credentials. Never put a bot token on the command line. Pass `-`, and the
+  command reads the token on stdin from a file the owner set up:
+  `--channels=telegram --telegram-token=- < <token file>` (or
+  `--channels=discord --discord-token=-`; one token per import). Never open that
+  file or ask for the token in chat. No file? Leave the token flags out, and the
+  owner connects a bot later in the app.
 - **Self-author → self-provision.** Pair this with the workflow above: an agent
   writes a teammate's persona, validates it, then stands the teammate up — no
   human in the loop.

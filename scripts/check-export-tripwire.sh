@@ -33,7 +33,7 @@ for d in "$root"/*/; do
 done
 if (( fail )); then
   echo "FAIL: the lines above would make \`5dive agent export\` refuse every agent with that skill." >&2
-  echo "Keep fake values out of NAME_TOKEN=<value> / sk-... shapes (e.g. assign them by reference)." >&2
+  echo "Is it a real secret? Remove it. A test fixture? Make it short and plainly fake (fake-token), never split or renamed to get past the check." >&2
   exit 1
 fi
 echo "ok: no skill file trips the agent-export secret tripwire"

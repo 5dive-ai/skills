@@ -5,7 +5,7 @@ description: >-
   command and a skill for every agent on the owner's server. Use when the owner
   wants something custom the box cannot do yet and it should become a lasting
   tool for all their agents, not a one-off script.
-version: 1.0.0
+version: 1.0.1
 license: MIT
 ---
 
@@ -128,18 +128,19 @@ bash -n <repo>/<verb>/bin/<verb>      # for a bash verb
 ```bash
 sudo 5dive plugin marketplace add ~/plugins/stock --as=stock-local
 sudo 5dive plugin add stock@stock-local        # prints the install screen, then stops
-sudo 5dive plugin add stock@stock-local --yes  # installs
+sudo 5dive plugin add stock@stock-local --yes  # installs: only after the owner's yes
 5dive stock --help
 5dive stock <a real example from the owner's ask>
 5dive --json stock <example>                   # if it speaks JSON
 ```
 
-Read the screen the first `add` prints: what the plugin is handed must match
-what you declared. The owner's request is their yes to a plugin you wrote for
-it, so `--yes` is then fine. If the plugin asks for `agent-credentials`,
-`browser-profiles` or `telegram-token`, tell the owner what it gets and why
-before you install. Plugins you did not write follow the 5dive-cli skill
-instead.
+The first `add` prints the install screen and stops. Check that what the plugin
+is handed matches what you declared, then show the owner that screen in chat
+with one plain line: what the plugin does, what it is handed and why, and that
+it runs with their agents' access. Ask if you should install it. `--yes` says
+the owner has seen the screen and agreed, so pass it only after their yes to
+this screen; asking for the tool is not that yes. Plugins you did not write
+follow the 5dive-cli skill instead.
 
 `sudo` refused? Hand the install to an agent on the box that has it, or tell
 the owner plainly that the install needs an admin agent.
@@ -158,8 +159,12 @@ Edit the folder, bump `version`, then:
 
 ```bash
 sudo 5dive plugin marketplace upgrade stock-local   # re-copy the folder
-sudo 5dive plugin upgrade stock@stock-local --yes   # install the new version
+sudo 5dive plugin upgrade stock@stock-local         # install the new version
 ```
+
+`upgrade` shows no install screen and does not ask. If the new version adds a
+grant or does something the owner has not heard about, tell them and get their
+yes before you run it.
 
 Run `upgrade` without the first line and it answers "already at" the old
 version. `sudo 5dive plugin rollback stock@stock-local` goes back one version.
@@ -168,7 +173,9 @@ version. `sudo 5dive plugin rollback stock@stock-local` goes back one version.
 
 To keep the plugin or put it on other servers, put the folder in a git
 repository the owner controls (commit `bin/<verb>` as executable:
-`git update-index --chmod=+x`), push it, and install from there instead:
+`git update-index --chmod=+x`), push it, and install from there instead. The
+same rule holds: run `add` without `--yes`, show the owner the screen, and pass
+`--yes` only after their yes.
 
 ```bash
 sudo 5dive plugin add <owner>/<repo> --yes            # GitHub, public

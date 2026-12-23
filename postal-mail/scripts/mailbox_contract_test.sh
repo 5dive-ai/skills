@@ -35,10 +35,11 @@ start_stub() { # start_stub [VAR=value...]: a fresh server, fresh ledger
 }
 # curl trusts the test certificate through its own env var; mailbox.sh is unchanged.
 export CURL_CA_BUNDLE="$T/cert.pem"
-# Fixture keys in lowercase names (a literal KEY=<long value> trips the
-# agent-export secret check, DIVE-10149).
-live_key=sk_agent_FIXTURElive0000notreal
-test_key=sk_agent_test_FIXTUREtest0000notreal
+# A 5dive box loads the owner's saved keys into every bash script (BASH_ENV):
+# without this, mailbox.sh would use the real key instead of the fake ones.
+unset BASH_ENV
+live_key=sk_agent_fake
+test_key=sk_agent_test_fake
 printf 'Dear Jane,\nThe lease ends in March.\n' >"$T/letter.txt"
 TO=(--to-name="Jane Doe" --to-line1="1 Main St" --to-city=Austin --to-state=TX --to-zip=78701)
 mb() { MAILBOX_BOT_API_KEY="$1" bash "${MB:-$here/mailbox.sh}" "${@:2}"; }

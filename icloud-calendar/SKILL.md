@@ -6,7 +6,7 @@ description: >-
   change or delete a contact, or send or delete an email. Use when the owner
   asks about their calendar, a contact's number or address, their iCloud
   inbox, or wants something booked, saved or emailed, and iCloud is connected.
-version: 2.0.0
+version: 2.0.1
 license: MIT
 ---
 
