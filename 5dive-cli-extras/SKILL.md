@@ -1465,8 +1465,9 @@ sudo 5dive buzz pair [--timeout=<secs>] [--agent=<name>]   # prefer this form
 5dive buzz owner                     # the box's handset identity, public half only
 ```
 
-To put that identity on the owner's phone, use `buzz pair`: its QR carries the
-private key to the phone, and you never print or read the key yourself.
+To put that identity on the owner's phone, use `buzz pair`. Its QR only opens a
+one-time pairing session; the key goes to the phone encrypted, after the owner
+confirms that the phone shows the same code. Never answer `y` for them.
 
 Who talks in team chat is a separate, per-agent question:
 
