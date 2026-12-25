@@ -83,6 +83,20 @@ if hits=$(grep -rEn -- '--code=[^-[:space:]]|--(api-key|[a-z-]*token)[[:space:]]
   found=1
 fi
 
+# Snyk W007, 2026-12-23 audit: a stdin flag is the same finding when the page
+# does not say where the value comes from. So the bundle shows no key, token or
+# code flag at all; a `set <channel>.token=-` stays only behind `printenv NAME |`,
+# which hands over a value the owner's one-time link saved. The command wraps in
+# prose, so each file is read as one line.
+while IFS= read -r -d '' f; do
+  if hits=$(tr '\n' ' ' <"$f" | sed -E 's/  +/ /g; s/printenv [A-Z_]+ \| sudo 5dive agent config <name> set channels=discord,dashboard discord\.token=-//g' \
+      | grep -oE -- '.{0,60}(--(api-key|code|[a-z-]*token)=|\.token=)-?.{0,20}'); then
+    echo "FAIL: $f shows a key, token or code flag without saying where the value comes from; point to the app or the one-time link instead (Snyk W007; README: Resyncing):" >&2
+    echo "$hits" >&2
+    found=1
+  fi
+done < <(find "$bundle" -name '*.md' -print0)
+
 # DIVE-10148 — Snyk W007, sixth round: a one-time link (secret gate, saved
 # login, sign-in) never passes through the model either. Every `secret link`
 # command in SKILL.md pipes into jq on the same line, the same rule as
@@ -120,4 +134,4 @@ for dir in "$bundle" 5dive-cli-extras; do
 done
 
 ((found == 0)) || exit 1
-echo "OK — $bundle/ documents none of: ${excluded[*]}; every SKILL.md auth poll is piped; no skill lets a key arrive by chat; every key and token flag reads stdin; the agent never holds a key or code value; every one-time link goes from the CLI to the owner"
+echo "OK — $bundle/ documents none of: ${excluded[*]}; every SKILL.md auth poll is piped; no skill lets a key arrive by chat; no key, token or code flag without its source; the agent never holds a key or code value; every one-time link goes from the CLI to the owner"
