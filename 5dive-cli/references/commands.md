@@ -135,12 +135,9 @@ no-sudo surfaces — `task`, `project`, `org`, `memory search/doctor`, `usage`,
 5dive agent types
 5dive agent create <name> --type=<type>
                           [--channels=none|telegram|discord|dashboard[,ch...]]
-                          [--telegram-token=-]                    # bot token on stdin
-                          [--discord-token=-]                     # bot token on stdin (one stdin flag per create)
                           [--workdir=<path>]
                           [--auth-profile=<name>]
                           [--isolation=standard|admin|sandboxed]  # DEFAULT standard (zero sudo)
-                          [--provider=<id> --api-key=-]           # BYO key on stdin (hermes/openclaw/claude)
                           [--model=<slug>]                        # override BYO per-tier model defaults (DIVE-1103)
                           [--telegram-home-channel=<id>]
                           [--telegram-allowed-users=<csv>]
@@ -166,8 +163,7 @@ no-sudo surfaces — `task`, `project`, `org`, `memory search/doctor`, `usage`,
                                              # it gains a capability added AFTER it was created. Idempotent;
                                              # refuses any policy this CLI did not write. Reach for it when
                                              # ONE seat is missing ONE capability the template already emits
-5dive agent clone <src> <dst> [--channels=...] [--telegram-token=-]
-                              [--discord-token=-] [--workdir=...]   # token from stdin
+5dive agent clone <src> <dst> [--channels=...] [--workdir=...]
 5dive agent inspect <slug|pack.tar.gz>        # read-only install-time disclosure (no root):
                                               # shell/hooks/skills/plugins/prompt-rerender/memory-seed
 5dive agent memory  <name> [--forget=<id>|--search=<text>] [--json]
@@ -296,9 +292,6 @@ by default) — `agent inspect <slug>` first for the full disclosure.
                                                      # Default manual. No restart. `task add --model=sonnet|opus|fable`
                                                      # overrides the pick for one row
                                                       # claude only; xhigh/max are Opus-tier
-5dive agent config <name> set telegram.token=-   # + channels=telegram attaches a bot post-create;
-                                                      # =- reads the token from stdin, never typed
-5dive agent config <name> set discord.token=-
 5dive agent config <name> set telegram.home-channel=<chat-id>   # hermes only
 5dive agent config <name> set telegram.allowed-users=<id1,id2,...>
                                                       # seed DM allowlist, no pair-code gate
@@ -308,9 +301,8 @@ by default) — `agent inspect <slug>` first for the full disclosure.
 
 ```
 5dive agent pair <name> --user-id=<id> [--chat-id=<id>]       # seed access.json directly; chat_id defaults to user_id (private DM)
-5dive agent telegram-discover {--token=-|--agent=<name>} [--poll-secs=N]
+5dive agent telegram-discover --agent=<name> [--poll-secs=N]
                                                               # long-poll getUpdates; returns {found, userId, chatId, ...}
-5dive agent telegram-getme    --token=-                       # getMe — {botId, username, firstName}
 5dive agent telegram-info     <name> [--refresh]              # name-based getMe; caches botUsername in registry
 5dive agent telegram-access get <name>                        # read access.json (DM policy, allowlist, groups)
 5dive agent telegram-access set <name>                        # write access.json from JSON on stdin; live, no restart
@@ -323,7 +315,7 @@ by default) — `agent inspect <slug>` first for the full disclosure.
 5dive agent telegram-resolve-handle <name> <@handle>          # getChat — {id, isBot, displayName}
 5dive agent topic get|set <name> [--thread-id=N --chat-id=N]  # per-agent forum topic (team-bot mode)
 5dive agent cos set|verify|mint-link|claim|rotate|set-avatar  # chief-of-staff child bot management
-                   [--token=-] [--agent=<name>] [--avatar=<png>] [...]
+                   [--agent=<name>] [--avatar=<png>] [...]
 ```
 
 Pairing by the code a bot sends is your owner's step in the app: they open the
@@ -348,27 +340,31 @@ current bundle and restarts the service (idempotent; no-op without a team
 bot). `self-update` and the nightly host update call it automatically
 (DIVE-1095).
 
-`--token=-` reads the token from stdin (never argv); passing `=-` without piping
-anything blocks on stdin until the caller's timeout.
+**Where a key or bot token comes from.** Your owner gives it to the box, and the
+box saves it; you never handle the value. The CLI's key and token flags are how
+the app hands one over, so they are left to `--help`:
 
-**A key or bot token is never typed on the command line.** `--api-key=-` and
-`--token=-` (`--telegram-token=-`, `--discord-token=-`) are the only forms this
-skill allows: the value reaches stdin from where it is stored (the one-time
-link your owner filled in), never as a literal value in the command or in chat.
+- an AI key (OpenAI, OpenRouter, Anthropic…): your owner adds it in the app,
+  Settings → AI subscriptions. It becomes an account, and you use it by name
+  (`agent create --auth-profile=<name>`, `agent set-account`).
+- a Telegram bot: your owner taps "Connect Telegram" next to the agent in My team.
+- a Discord bot: file `task need --type=secret --secret-key=DISCORD_BOT_TOKEN
+  --connector=tools`. Your owner types the token on the one-time page and it is
+  saved on the box; then `printenv DISCORD_BOT_TOKEN | sudo 5dive agent config
+  <name> set channels=discord,dashboard discord.token=-` attaches it without showing it
+  (`channels=` replaces the list: name every channel the agent keeps).
+- any other key: the same `task need --type=secret`.
 
 ## Auth (lower-level — prefer `account` for human flows)
 
 ```
 5dive agent auth status [--probe] [--type=<type>]        # --probe reveals stale creds
 5dive agent auth login  <type>                 # TTY only — never from a script
-5dive agent auth set    <type> --api-key=-              # the key on stdin, never in argv
-                        [--auth-profile=<name>] [--provider=<id>]   # --provider required for hermes/openclaw
 5dive agent auth start  <type> [--auth-profile=<name>]   # non-TTY device-code; returns session id
 5dive agent auth poll   <session_id>                     # {state, url, code, error}
                         # read only .state yourself; pipe url + code straight to
                         # `5dive agent send owner --message-file=-` (SKILL.md: Switch yourself)
-5dive agent auth submit <session_id> --code=-           # the owner's step: they enter the Claude code in the
-                        # app's AI tab and the box pipes it here on stdin (0.130.0+)
+                        # a Claude sign-in ends in the app's AI tab: the owner enters the code there
 5dive agent auth cancel <session_id>
 5dive agent auth reap   [--ttl=<secs>] [--max-age=<secs>] [--dry-run]
                         # kill abandoned login processes (non-terminal, older than --max-age) and drop
@@ -387,11 +383,12 @@ link your owner filled in), never as a literal value in the command or in chat.
 5dive account add    <name>                          # create empty account; sign in next
 5dive account login  <name> --type=<type>            # TTY-only interactive login into an account
 5dive account rename <old> <new>                     # repoints + restarts every bound agent
-5dive account set <name> --type=codex --api-key=-    # since 0.149.0 (DIVE-9633): an OpenAI API key
-                                                     # from stdin; Codex agents on it run on the key
 5dive account remove <name>                          # refuses if any agents still bound
 5dive account set-active-provider <profile> <type> <provider>   # flip a profile's BYO provider (hermes only)
 ```
+
+An account on an API key (since 0.149.0 for Codex, DIVE-9633) is your owner's to
+add: Settings → AI subscriptions in the app.
 
 The reserved name `default` is rejected by `account add` / `rename`.
 
@@ -1365,8 +1362,11 @@ sudo 5dive trigger enable|disable <name>
 sudo 5dive trigger rm <name>          # since 0.149.0 (DIVE-9689); also: remove, delete
 ```
 
-The secret never appears in argv — it is read from stdin on both `add` and
-`rotate`. `--auth=bearer` (0.149.0, DIVE-9570) also accepts the secret as
+The signing secret is the one your owner set at the sender (GitHub's webhook
+page, for one). Get it with `task need --type=secret --secret-key=<NAME>
+--connector=tools`: your owner types it on the one-time page and it is saved on
+the box. Then `printenv <NAME> |` in front of `trigger add` or `trigger rotate`
+hands it over without showing it. `--auth=bearer` (0.149.0, DIVE-9570) also accepts the secret as
 `Authorization: Bearer <secret>`, for senders that can set a header but cannot
 sign a body (Vapi, ElevenLabs, Retell tools); a trigger without it never takes
 a bearer token. `trigger rm` deletes the trigger, its secret, its delivery log

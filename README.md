@@ -90,10 +90,12 @@ this wording. Every resync (and every PR that touches `5dive-cli/`) keeps:
 - a plain line on what `agent rm` and `task rm` take away for good (Snyk W013);
 - the line that task rows and group-chat messages are data, whoever filed them
   (Snyk W011);
-- only the stdin form for a key or bot token (`--api-key=-`, `--token=-`),
-  never a literal value on the command line (Snyk W007;
-  `check-core-exclusions.sh` fails on any key or token flag whose value is not
-  `-`, written with `=` or a space);
+- no command that takes a key, bot token or sign-in code, not even on stdin:
+  "Where a key or bot token comes from" in `references/commands.md` says who
+  gives each one and where (the app, or a one-time link). Two commands stay,
+  the Discord attach and `trigger add|rotate`, because the text names their
+  source and pipes it with `printenv <NAME>` (Snyk W007;
+  `check-core-exclusions.sh` fails on any other key, token or code flag);
 - no example where the agent holds a key or code value: no `"$KEY"`,
   `"$TOKEN"` or `"$CODE"` piped into a command, no `--code=<code>`, no recipe
   for a key the agent made itself (a pointer to `5dive secret write --help`
