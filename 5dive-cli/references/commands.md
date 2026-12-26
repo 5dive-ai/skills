@@ -348,9 +348,9 @@ the app hands one over, so they are left to `--help`:
   Settings → AI subscriptions. It becomes an account, and you use it by name
   (`agent create --auth-profile=<name>`, `agent set-account`).
 - a Telegram bot: your owner taps "Connect Telegram" next to the agent in My team.
-- a Discord bot: file `task need --type=secret --secret-key=DISCORD_BOT_TOKEN
-  --connector=tools`. Your owner types the token on the one-time page and it is
-  saved on the box; then `printenv DISCORD_BOT_TOKEN | sudo 5dive agent config
+- a Discord bot: file `task need --type=secret --secret-key=TEAM_DISCORD_TOKEN
+  --connector=tools` (the box refuses a name that starts with `DISCORD_`). Your
+  owner types the token on the one-time page and it is saved on the box; then `printenv TEAM_DISCORD_TOKEN | sudo 5dive agent config
   <name> set channels=discord,dashboard discord.token=-` attaches it without showing it
   (`channels=` replaces the list: name every channel the agent keeps).
 - any other key: the same `task need --type=secret`.

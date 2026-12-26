@@ -59,6 +59,28 @@ reached for every session. Read `5dive-cli` first for the mental model,
 the `--json` output contract, and the core spawn/send/task recipes — they
 apply here too and aren't repeated.
 
+## Where a key or bot token comes from
+
+Your owner gives it to the box, and the box saves it; you never handle the
+value. The CLI's key and token flags are how the app hands one over, so they are
+left to `--help`.
+
+- **An AI key** (OpenAI, OpenRouter, Anthropic…): your owner adds it in the app,
+  Settings → AI subscriptions. It becomes an account, and you use it by name
+  (`agent create --auth-profile=<name>`, `agent set-account`).
+- **A Telegram bot**: your owner taps "Connect Telegram" next to the agent in My team.
+- **A tool's key** (GitHub, Stripe, Tailscale…): your owner adds it in the app,
+  Settings → Tools.
+- **Any other key, a Discord bot's too**: file `5dive task need <id> --type=secret
+  --secret-key=<NAME> --connector=tools --ask="…"`. Your owner types it on the
+  one-time page, it is saved on the box, and agents' commands see it as `<NAME>`
+  from then on. Pick a name of your own that ends in `_KEY` or `_TOKEN`: the box
+  refuses one an agent already uses (`OPENAI_…`, `ANTHROPIC_…`, `DISCORD_…`). The core
+  skill's "Ask your owner for a key" recipe covers this; its command reference has
+  the Discord attach.
+
+Never ask for a key in chat.
+
 ## Host lifecycle: `5dive init` and `5dive uninstall`
 
 `5dive init` is the interactive first-run wizard for a one-agent host. It is a
@@ -96,8 +118,9 @@ What a self-hosted first run does now (0.104.0–0.113.0):
   grok disable` turns new Grok agents off (running ones keep going); `enable`
   undoes it; `5dive grok status` reads it.
 - **Encrypted 5dive.app chat with a self-hosted server** (since 0.110.0,
-  DIVE-6878): `sudo 5dive chat e2e enable <secret>` (the line 5dive.app shows)
-  makes the box key and pairs; `5dive chat e2e status`; `sudo 5dive chat devices
+  DIVE-6878): the owner runs the `sudo 5dive chat e2e enable` line 5dive.app
+  shows them, which makes the box key and pairs; `5dive chat e2e status`;
+  `sudo 5dive chat devices
   [ls|approve <code>|revoke <code>|sync]` lets a new browser or phone in from the
   server. Since 0.112.0 (DIVE-7440) turning it on no longer hides the chat from
   the agent.
@@ -152,7 +175,8 @@ Beyond a blank teammate, hire a ready-made **persona** off the agent market
 
 `--from-market` **provisions a REAL teammate** (DIVE-1013): `--dry-run`
 creates nothing; a TTY requires an interactive `y/N`; non-interactive needs
-an explicit `--yes` or it aborts after the disclosure. `5dive hire <name>
+an explicit `--yes` or it aborts after the disclosure. Hire only when the owner
+asked for someone, and show them the dry run before `--yes`. `5dive hire <name>
 [--role="CTO"] [--title=...]` (no `--from-market`) is plain sugar for `agent
 create` plus an `org set` when `--role`/`--title` are given.
 
@@ -202,12 +226,15 @@ sudo 5dive agent create draft-bot --type=claude --defer-auth --json
 
 #### BYO API key: `--provider` (hermes / openclaw / claude)
 
-`hermes` and `openclaw` are bring-your-own-model harnesses:
+`hermes` and `openclaw` are bring-your-own-model harnesses. The key is the one
+your owner added in the app (Settings → AI subscriptions); name its account:
 
 ```bash
-sudo 5dive agent create cheap-bot --type=openclaw \
-  --provider=openrouter --api-key=- --json   # key on stdin
+sudo 5dive agent create cheap-bot --type=openclaw --auth-profile=<account> --json
 ```
+
+With no account named, a new one reuses the key the box already holds, if any.
+`--provider` always comes with a key, so it is the app's flag, not yours.
 
 Providers: `openrouter google minimax moonshot huggingface anthropic
 deepseek qwen nous openai zai`. Since 0.8.0, `--provider` also works on
@@ -260,8 +287,8 @@ its siblings): `model_mode=auto` (a lighter OpenAI model for simple tasks),
 `telegram.profile=lite`, Discord, owner-only group answers, the owner's
 autonomy mode, plugin skills and hooks, the memory store with nightly
 consolidation, and a fresh session per task on a worker seat. It can run on the
-box's included AI, or on an OpenAI API key saved with `sudo 5dive account set
-<name> --type=codex --api-key=-` (stdin, DIVE-9633).
+box's included AI, or on an OpenAI API key the owner added in the app, Settings →
+AI subscriptions (DIVE-9633).
 
 **Re-apply a hired agent's pack over hand edits** (since 0.108.0, DIVE-7275):
 `sudo 5dive agent update worker-1 --from-pack[=<https-link>|<slug>] [--dry-run]`
@@ -288,10 +315,12 @@ never overwrites a file the agent has, and reports those skills as
 
 ```bash
 # If create fails with error.class=auth_required, the type isn't authenticated.
-# A) Static API key in $KEY (preferred for automation)
-echo "$KEY" | sudo 5dive agent auth set claude --api-key=- --json
+# A) An account on the box is already signed in: use it.
+sudo 5dive account list --json
+sudo 5dive agent create worker-1 --type=claude --auth-profile=<account> --json
 
-# B) Device-code flow (when only a human can complete login)
+# B) None is. Your owner adds an AI key in the app (Settings → AI subscriptions),
+#    or signs in with a link:
 sudo 5dive agent auth start claude --json | jq -r '.data.sessionId'
 sudo 5dive agent auth poll <session_id> --json | jq -r '.data.state'   # until awaiting_code
 sudo 5dive agent auth poll <session_id> --json | jq -r '.data | "Open \(.url) and sign in.\(if .code then " Code: \(.code)" else "" end)"' \
@@ -302,7 +331,7 @@ sudo 5dive agent auth poll <session_id> --json | jq -r '.data | "Open \(.url) an
 
 Never call `5dive agent auth login <type>` from your own process — it hands
 the TTY off to the upstream CLI's interactive flow and hangs your agent.
-Use `auth start`/`auth set` instead.
+Use `auth start` instead.
 
 ### Multi-account: the `account` noun
 
@@ -331,8 +360,11 @@ sudo 5dive agent set-account worker-1 chatgpt-team --switch-harness --json
 # Your own AI server (Ollama, vLLM, an office GPU box), since 0.115.0 (DIVE-7568).
 # `test` sends ONE tool-call request and saves nothing: {ok, format, reason}.
 sudo 5dive account scan [--url=<address>] --json        # find AI servers on the office network
-sudo 5dive account test --base-url=<url> --model=<m> --harness=<h> [--api-key=-] --json
-sudo 5dive account add office --provider=custom --base-url=<url> --model=<m> --harness=<h> [--api-key=-]
+sudo 5dive account test --base-url=<url> --model=<m> --harness=<h> --json
+sudo 5dive account add office --provider=custom --base-url=<url> --model=<m> --harness=<h>
+# A server that wants a key: get it on the one-time page (`task need --type=secret
+# --secret-key=OFFICE_AI_KEY --connector=tools`), then hand it over unseen:
+printenv OFFICE_AI_KEY | sudo 5dive account add office --provider=custom --base-url=<url> --model=<m> --harness=<h> --api-key=-
 
 sudo 5dive account rename acme-prod acme-staging --json  # remove refuses while bound
 sudo 5dive account remove acme-staging --json
@@ -400,23 +432,23 @@ live probe; an unmeasured account never counts as 0% (DIVE-6149, DIVE-6210).
 ## Telegram/Discord pairing and shared team bot
 
 ```bash
-# Classic — return a pairing code, user DMs the bot, paste the bot reply.
-sudo 5dive agent pair worker-1 --json
-sudo 5dive agent pair worker-1 --code=AB12CD --json
+# Pairing by the code a bot sends is your owner's step in the app: they open the
+# agent, tap "Connect Telegram" (or "Pair telegram") and enter the code there.
 
-# Auto-detect — long-poll for the next inbound message, seed access.json.
-sudo 5dive agent telegram-discover --token="$BOT_TOKEN" --poll-secs=60 --json
+# Auto-detect — long-poll for the next inbound message, seed access.json. The
+# box reads the agent's own saved bot token.
+sudo 5dive agent telegram-discover --agent=worker-1 --poll-secs=60 --json
 sudo 5dive agent pair worker-1 --user-id=<userId> --chat-id=<chatId> --json
 
 # Bot identity for a tappable deep link.
-sudo 5dive agent telegram-getme --token="$BOT_TOKEN" --json
+sudo 5dive agent telegram-info worker-1 --json
 
 # Microsoft Teams contact for one agent (teams plugin; since 0.122.0, DIVE-7658).
 # --channels=teams on create/config wires the channel.
 sudo 5dive agent teams connect|status|disconnect worker-1
 ```
 
-`telegram-discover`/`telegram-getme` are read-only and need no bound agent.
+Both are read-only and use the bot already connected to that agent.
 In a group, `agent telegram-access groups <name> --answer=owner` makes the agent
 answer only its owner (since 0.108.0, DIVE-7250); `name` and `every` as before.
 Since 0.113.0 (DIVE-7478) a bot greets the owner the moment it is connected and
@@ -429,27 +461,13 @@ sudo 5dive agent telegram-pending-ignore worker-1 <code> --json    # drop a pend
 sudo 5dive agent telegram-resolve-handle worker-1 @someuser --json # getChat for @handle
 ```
 
-Attach a bot **after** create, and prefer stdin over argv for tokens (never
-lands in `/proc/<pid>/cmdline` or logs):
+Attach a bot **after** create: your owner taps "Connect Telegram" next to the
+agent in My team, and the box saves the bot's token and turns the channel on.
+A Hermes agent can then be given its home chat:
 
 ```bash
-echo "$BOT_TOKEN" | sudo 5dive agent config worker-1 set telegram.token=-
-sudo 5dive agent config worker-1 set channels=telegram
 sudo 5dive agent config worker-1 set telegram.home-channel=<chat-id>  # hermes only
 ```
-
-Only one `=-` key can be read per invocation, and `=-` with nothing piped
-blocks on stdin until your timeout. For non-channel secrets there's a
-root-only drop primitive:
-
-```bash
-echo -n "$TOKEN" | sudo 5dive secret write OPENAI_API_KEY --connector=openai
-```
-
-That is for a value you already hold. To get a key FROM the owner, file a
-secret gate with `--connector=tools` so they paste it through a one-time link
-and every agent sees it as an env var. Never ask for it in chat. The core
-skill's "Ask your owner for a key" recipe covers this.
 
 **A bot key may have leaked** (since 0.168.0, DIVE-10997): this gives the bot a
 new key and restarts the agent on it; the old key stops at once. It works for a
@@ -536,10 +554,10 @@ sudo 5dive config public-address=https://box.example.com   # or =clear
 
 sudo 5dive agent restart worker-1
 sudo 5dive agent install codex [--upgrade] [--detach|--status]   # a harness CLI, if missing
-# root, at hire: run the owner's first job in a background unit; the reply
-# waits for them on the agent's Telegram bot. Idempotent per token.
-sudo 5dive agent first-job worker-1 --token=<token> --job-b64=<base64>
 ```
+
+`agent first-job` is the app's own verb, not yours: at hire it runs the owner's
+first job in the background, and the reply waits for them on the agent's bot.
 
 **Proactive** (since 0.137.0, DIVE-8718): may an agent message its owner first?
 
@@ -726,8 +744,9 @@ box, new agents start on `balanced`.
 
 Spec keys per agent: `type, channels, telegram_token, discord_token,
 workdir, skills, no_skills, defer_auth, isolation, auth_profile, provider,
-api_key`. Strings expand `${ENV_VAR}` from the process env and fail loudly
-when missing.
+api_key`. Leave the three key fields out: name the owner's saved AI account in
+`auth_profile`, and they tap "Connect Telegram" next to each agent afterwards.
+Strings expand `${ENV_VAR}` from the process env and fail loudly when missing.
 
 ## Host a CrewAI crew: `5dive crew`
 
@@ -737,10 +756,15 @@ a co-signed receipt per run (off by default since it became a plugin).
 
 ```bash
 sudo 5dive plugin add crew@5dive-plugins   # since 0.125.1 (DIVE-7950) crew is a plugin
-sudo 5dive crew install <git-url> --as=<name> [--entry=<module:Crew>] [--branch=<b>]
-sudo 5dive crew secret set <name> KEY=VALUE [KEY=VALUE ...]
-sudo 5dive crew run <name>          # also: show <name> | list | uninstall <name>
+5dive crew install <git-url> --as=<name> [--entry=<module:Crew>] [--branch=<b>]
+5dive crew run <name>               # also: show <name> | list | uninstall <name>
 ```
+
+Run `crew` as yourself: it refuses `sudo`. The crew's AI key is your owner's. Get
+it on the one-time page (`task need --type=secret --secret-key=CREW_LLM_KEY
+--connector=tools`); a run sees it as `CREW_LLM_KEY`, so have the crew's code read
+that name. `crew secret set` takes the value on the command line, where `ps`
+shows it: do not use it for a key.
 
 ## Projects: group a multi-task effort under its own ident namespace
 
@@ -1445,8 +1469,12 @@ sudo 5dive trigger replay <delivery-id>               # re-run a recorded delive
 sudo 5dive trigger serve [--listen=127.0.0.1:8740] [--once]   # the receiver: POST /hooks/<name>
 ```
 
-The shared secret is read from **stdin** on both `add` and `rotate` — it never
-enters argv. `--where` is the filter that decides which deliveries become rows;
+The signing secret is the one your owner set at the sender (GitHub's webhook
+page, for one). Get it with `task need --type=secret --secret-key=<NAME>
+--connector=tools`: your owner types it on the one-time page and it is saved on
+the box. Then `printenv <NAME> |` in front of `trigger add` or `trigger rotate`
+hands it over without showing it. `--where` is the filter that decides which
+deliveries become rows;
 `--max-pending` is the backstop against a loud repo filling the queue.
 
 ## The nostr handset rail: `5dive buzz`
@@ -1593,18 +1621,18 @@ sudo 5dive route import <file|url|slug> [--agent=<seat>] [--as=<name>]
 5dive pkg install ffmpeg --json
 
 # Tool keys every agent's commands see as env vars, from their next command
-# on (DIVE-5366; business apps DIVE-5513). ls never prints a key; set/rm are
-# root-only and read values on STDIN, one line per field.
+# on (DIVE-5366; business apps DIVE-5513). ls never prints a key. Your owner adds
+# a key in the app, Settings → Tools; the app runs `tool set` with it, you do not.
 5dive tool ls --json
-printf '%s\n' "$GH_TOKEN" | sudo 5dive tool set github
 sudo 5dive tool rm github
-# Tailscale (since 0.126.0, DIVE-7996): join the owner's private network, shields up
-printf '%s\n' "$TS_AUTHKEY" | sudo 5dive tool set tailscale   # tskey-auth-...
+# Tailscale (since 0.126.0, DIVE-7996): join the owner's private network, shields
+# up. The owner makes an auth key on Tailscale's own keys page and adds it in the
+# app, Settings → Tools. It is used once and not kept.
 sudo 5dive tool rm tailscale                                    # leave it
 # `5dive tool help` lists every tool and the variables it fills
 # (github, vercel, stripe, cloudflare, meta, elevenlabs, fal, higgsfield,
 #  aws, bitrix24, amocrm, hubspot, pipedrive, notion, asana, calendly, lexoffice,
-#  sevdesk, holded). Any other app: `tool set <id> --env="APP_LOGIN APP_TOKEN"`.
+#  sevdesk, holded). Any other app: a one-time page for its key, as at the top.
 # mailbox (0.160.0, DIVE-10569): the owner's Mailbox.bot, a postal address and
 # paper letters; takes the agent key (sk_agent_...) only. icloud-calendar
 # (0.169.0, DIVE-10823): the owner's Apple ID plus an app-specific password,

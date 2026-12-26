@@ -56,8 +56,11 @@ done
 # on the command line. The bundle documents only the stdin form (`--api-key=-`,
 # `--telegram-token=-`, `set telegram.token=-`), so ANY key or token assignment
 # whose value is not `-` is red: `=<key|->`, `=...`, `=sk-…` alike.
-if hits=$(grep -rEin -- '(api[-_]key|[a-z]*[._-]token)=[^-[:space:]]' "$bundle"); then
-  echo "FAIL: $bundle/ shows a literal key or token on the command line; document only the stdin form (--api-key=-, --telegram-token=-, set telegram.token=-) (Snyk W007, DIVE-9937):" >&2
+# DIVE-11773: 5dive-cli-extras is held to the same rules, down to the flag check.
+key_dirs=("$bundle")
+[[ "$bundle" == 5dive-cli-extras || ! -d 5dive-cli-extras ]] || key_dirs+=(5dive-cli-extras)
+if hits=$(grep -rEin -- '(api[-_]key|[a-z]*[._-]token)=[^-[:space:]]' "${key_dirs[@]}"); then
+  echo "FAIL: a skill shows a literal key or token on the command line; document only the stdin form (--api-key=-, --telegram-token=-, set telegram.token=-) (Snyk W007, DIVE-9937):" >&2
   echo "$hits" >&2
   found=1
 fi
@@ -72,30 +75,39 @@ fi
 #  - a key or token flag followed by a space and a value (`--api-key sk-…`),
 #    the shape the DIVE-9937 `=` check cannot see.
 cred_var='\$\{?[A-Z0-9_]*(KEY|TOKEN|CODE|SECRET|PASSWORD|PASS)\}?([^A-Z0-9_:]|$)'
-if hits=$(grep -rEn -- "$cred_var" "$bundle"); then
-  echo "FAIL: $bundle/ puts a key or code value in a shell variable the agent expands; the value goes through the one-time link or the app, never through the agent (Snyk W007, DIVE-9994):" >&2
+if hits=$(grep -rEn -- "$cred_var" "${key_dirs[@]}"); then
+  echo "FAIL: a skill puts a key or code value in a shell variable the agent expands; the value goes through the one-time link or the app, never through the agent (Snyk W007, DIVE-9994):" >&2
   echo "$hits" >&2
   found=1
 fi
-if hits=$(grep -rEn -- '--code=[^-[:space:]]|--(api-key|[a-z-]*token)[[:space:]]+[^-[:space:]|\\]' "$bundle"); then
-  echo "FAIL: $bundle/ shows a literal code, key or token value on the command line; codes are the owner's step in the app, keys read stdin (Snyk W007, DIVE-9994):" >&2
+if hits=$(grep -rEn -- '--code=[^-[:space:]]|--(api-key|[a-z-]*token)[[:space:]]+[^-[:space:]|\\]' "${key_dirs[@]}"); then
+  echo "FAIL: a skill shows a literal code, key or token value on the command line; codes are the owner's step in the app, keys read stdin (Snyk W007, DIVE-9994):" >&2
   echo "$hits" >&2
   found=1
 fi
 
 # Snyk W007, 2026-12-23 audit: a stdin flag is the same finding when the page
-# does not say where the value comes from. So the bundle shows no key, token or
-# code flag at all; a `set <channel>.token=-` stays only behind `printenv NAME |`,
-# which hands over a value the owner's one-time link saved. The command wraps in
+# does not say where the value comes from. So neither 5dive skill shows a key,
+# token or code flag at all; two stay, only behind `printenv NAME |`, which hands
+# over a value the owner's one-time link saved: the Discord attach and the key of
+# the owner's own AI server. The command wraps in
 # prose, so each file is read as one line.
 while IFS= read -r -d '' f; do
-  if hits=$(tr '\n' ' ' <"$f" | sed -E 's/  +/ /g; s/printenv [A-Z_]+ \| sudo 5dive agent config <name> set channels=discord,dashboard discord\.token=-//g' \
+  if hits=$(tr '\n' ' ' <"$f" | sed -E 's/  +/ /g; s/printenv [A-Z_]+ \| sudo 5dive agent config <name> set channels=discord,dashboard discord\.token=-//g; s/printenv [A-Z_]+ \| sudo 5dive account add [^|]{0,120} --api-key=-//g' \
       | grep -oE -- '.{0,60}(--(api-key|code|[a-z-]*token)=|\.token=)-?.{0,20}'); then
     echo "FAIL: $f shows a key, token or code flag without saying where the value comes from; point to the app or the one-time link instead (Snyk W007; README: Resyncing):" >&2
     echo "$hits" >&2
     found=1
   fi
-done < <(find "$bundle" -name '*.md' -print0)
+done < <(find "${key_dirs[@]}" -name '*.md' -print0)
+
+# DIVE-11773: `crew secret set <name> KEY=VALUE` puts the key on the command line,
+# and it has no stdin form.
+if hits=$(grep -rEn -- 'secret[[:space:]]+set[[:space:]].*[A-Z_]+=' "${key_dirs[@]}"); then
+  echo "FAIL: a skill puts a key on the command line with \`secret set NAME=value\`; the value comes from the one-time link (Snyk W007, DIVE-11773):" >&2
+  echo "$hits" >&2
+  found=1
+fi
 
 # DIVE-10148 — Snyk W007, sixth round: a one-time link (secret gate, saved
 # login, sign-in) never passes through the model either. Every `secret link`

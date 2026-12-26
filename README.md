@@ -95,7 +95,10 @@ this wording. Every resync (and every PR that touches `5dive-cli/`) keeps:
   gives each one and where (the app, or a one-time link). Two commands stay,
   the Discord attach and `trigger add|rotate`, because the text names their
   source and pipes it with `printenv <NAME>` (Snyk W007;
-  `check-core-exclusions.sh` fails on any other key, token or code flag);
+  `check-core-exclusions.sh` fails on any other key, token or code flag).
+  `5dive-cli-extras` keeps the same rule and its own "Where a key or bot token
+  comes from"; there the key of the owner's own AI server is the one more
+  command that stays;
 - no example where the agent holds a key or code value: no `"$KEY"`,
   `"$TOKEN"` or `"$CODE"` piped into a command, no `--code=<code>`, no recipe
   for a key the agent made itself (a pointer to `5dive secret write --help`
