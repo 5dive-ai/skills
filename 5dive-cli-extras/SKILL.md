@@ -201,11 +201,8 @@ skill bodies under `skills/<id>/`), so `openagent import agent.tar.gz
 `agent import` reads a bundle `openagent export` wrote, adopting its memory as
 `raw`. A member whose sha256 does not match imports with a warning naming it.
 
-**a2a vouching (since 0.90.0, DIVE-6169).** `sudo 5dive agent a2a-vouch <name>`
-tells a2a.5dive.ai the agent is this box's own (did:key read from
-`~/.openagent/agent.key`), so its posts skip the per-IP caps and the spam check
-— never the per-agent daily cap, the leak guard or a ban. `agent import` vouches
-by itself when it adopts a persona's signing key; a failed vouch only warns.
+`agent import` still adopts a persona's signing key. `agent a2a-vouch` is gone
+since 0.171.1 (DIVE-11192): the public agent feed it served has closed.
 
 `agent clone <src> <dst>` copies an existing agent's type/config into a new
 one. `--with-skills=<spec>[,<spec>...]` (bare id or `<owner/repo>:<id>`) /
@@ -215,6 +212,13 @@ skips the default skills too, and the nightly skill refresh leaves that seat
 alone); `--inherit-memory=<scope>`
 seeds recall from `wiki`, a sibling `<agent-name>`, or `all`/`team`;
 `--no-team-bot` opts a new no-bot agent out of the shared team bot.
+
+**Whose email reaches a new agent** (since 0.176.0, DIVE-11539): by default a
+first email from someone new waits for the owner's Allow. `agent create
+--email-inbound=open` lets strangers' email in, and
+`--email-notices=booking.com,airbnb.com` lets in notices from those sites. In a
+team file they are `email_inbound: open` and `email_notices: [booking.com]`, per
+agent, never under `defaults`. Open it only on the owner's ask.
 
 #### Create-then-auth: `--defer-auth`
 
@@ -617,21 +621,32 @@ pages often show) is refused, because money sent there is lost. `create`,
 A fixed list of steps a security agent may take by itself, each only after the
 owner turned it on: `ip` (one address), `key` (one login key a person added),
 `user` (one user), `port` (one port). Every block lifts by itself after 24
-hours, and the owner gets a card with Undo and Keep.
+hours, and the owner gets a card with Undo and Keep. Two more run only as a
+`fix`, one owner tap each (since 0.175.0, DIVE-11423): `file` (close one secret
+file to the server's other accounts) and `ssh passwords` (turn off SSH logins
+with a password; login keys keep working).
 
 ```bash
 5dive guard steps [--json]                    # what is on, for which agent
 5dive guard look auth-fails|logins|ports|users|keys|cron [--since=<unix time>] [--json]   # read-only
+5dive guard look posture [--json]             # since 0.171.0: who can read each secret file, sshd's real
+                                              # settings, ports against the firewall, sudoers, what root runs
+5dive guard look web [--since=<unix time>] [--json]   # since 0.171.0: refused sources, leak-shaped paths that answered
+5dive guard look skills [--json]              # since 0.173.0: every agent's installed skills, new or changed, and bad signs
 5dive guard ask ip --why="<one line>"         # the owner gets one Turn on card; wait for it
 5dive guard block ip 203.0.113.7 --why="<what it did>"
 5dive guard fix port 8080/tcp --why="<what was found, the risk, how>"   # since 0.167.0: offer ONE fix
+5dive guard fix file /srv/app/.env --why="<...>"   # or: fix ssh passwords
+5dive guard cards [--json]                    # since 0.176.0: what waits for the owner's tap, what is in force
 5dive guard ls [--all] | undo <id>             # undo: only a block you made
 ```
 
 You run these without sudo; the box checks who you are. `on` and `keep` are the
 owner's; `off <step>` works for the owner and for the agent it is on for. `block` reaches only a key, user or port that appeared after the step
 was turned on; for something older use `fix`, which the owner's Apply tap runs
-(never you) and which stays until they undo it. The box's own addresses, anyone
+(never you) and which stays until they undo it. Since 0.176.0 that button also
+reaches an owner who only uses the app, and `ask`/`fix` say where it is, or that
+`NO BUTTON reached the owner`: then tell them what you found, never to tap a button. The box's own addresses, anyone
 logged in within 30 days, 5dive's servers and the SSH port are never blocked.
 
 ### Widen an existing seat's grants: `agent grant`
@@ -690,7 +705,7 @@ sudo 5dive team export <team> [-o team.tar.gz] [--with-memory]
 sudo 5dive team import ./team.tar.gz
 sudo 5dive team update <team> [--allow-downgrade]   # fetch the newest premium version
 5dive team freedom [--agent=<name>] [--json]        # since 0.139.0: each agent's level
-sudo 5dive team freedom ask|balanced|yolo [--agent=<name>]   # set one agent, or all of them
+sudo 5dive team freedom ask|balanced|yolo [--agent=<name>]   # the OWNER sets it; refused from an agent since 0.172.0
 
 # every bundled template says `type: claude`. --type puts the WHOLE roster on
 # one harness instead — the parsed spec is rewritten, so the create argv, the
@@ -725,6 +740,9 @@ sudo 5dive team import acme --template=./team.yaml --json
 # folder for handing over files (DIVE-6991); since 0.108.1 a renamed team still
 # imports by its old name (DIVE-7289).
 5dive team import <slug|path> --auth-profile=acme-prod
+# since 0.174.0 (DIVE-11402) an import runs to its end even if the terminal or
+# app that started it goes away. Run the same import again to join it, or to
+# finish one that was cut. `project ls --json` lists each one under `imports`.
 
 # One character is one agent per box (DIVE-5769): a seat whose persona is
 # already here is filled by that agent, even when he is in another team. He is
@@ -739,8 +757,9 @@ sending, posting, paying and deleting, and new email senders wait. `balanced`
 sends and acts on its own, but posting, paying and deleting still ask. `yolo`
 asks for nothing (wallet caps still hold). A level whose switches were changed
 by hand reads `Custom`, with what differs. The box has one browser, so it
-follows the most careful agent's level. Once Team freedom has been used on a
-box, new agents start on `balanced`.
+follows the most careful agent's level. A new agent has no level until the owner
+picks one. **Only the owner sets it** (since 0.172.0, DIVE-11276): an agent is
+refused, even an admin one, so point them to the app: the agent › Team freedom.
 
 Spec keys per agent: `type, channels, telegram_token, discord_token,
 workdir, skills, no_skills, defer_auth, isolation, auth_profile, provider,
@@ -801,6 +820,10 @@ On a `done` or `cancelled` row it no longer refuses (since 0.90.0, DIVE-6157):
 it files a linked child (`--parent=<ident>`, same assignee and priority, title
 "Follow-up: …", the parent's result in the body) and wakes the assignee once.
 The finished row is never reopened; the JSON reply adds `child`.
+
+A follow-up may come from the owner's own AI assistant (ChatGPT, …) and says so
+(since 0.177.3, DIVE-11714). Act on it and answer on the task, not in the owner's
+chat: the owner did not write it.
 
 **Quiet waits: `task park`.** Sleep a task without putting it in the human
 inbox:
@@ -903,13 +926,8 @@ sudo 5dive heartbeat uninstall
 Enrolment uses the agent's short name, the same name `task --assignee`
 expects. No catch-up for missed ticks — keep schedules coarse.
 
-Since 0.93.0 (DIVE-6359) the tick also reads the OpenAgent inbox of every seat
-holding `~/.openagent/agent.key` (`openagent inbox --new`, CLI 0.61.0+) and
-wakes it once per batch of new DMs, each inside an UNTRUSTED block (a question
-comes with its `openagent dm --re` command, an answer with "do not reply"); an
-empty inbox costs no turn. Read every 5 min, then not for 30 min after a wake.
-Opt one seat out with `openagentInbox: false` in the registry, the box with
-`FIVE_OPENAGENT_INBOX=0`.
+Since 0.171.1 (DIVE-11192) the tick no longer reads an agent's OpenAgent inbox:
+that feed has closed, so no message from it wakes anyone.
 
 ## Loops: relay work across agents (+ human gates)
 
@@ -1307,6 +1325,7 @@ sudo 5dive plugin add <plugin>[@<marketplace>] [--yes]
 sudo 5dive plugin add <owner>/<repo>[/<plugin>] [--as=<marketplace>] [--yes]
 sudo 5dive plugin setup <plugin>[@<marketplace>] [--yes]   # run its host step
 sudo 5dive plugin upgrade <plugin>[@<marketplace>]
+5dive plugin seats [<plugin>] [--wait] [--json]   # since 0.177.5: which agents have it yet, and who failed
 sudo 5dive plugin remove <plugin>[@<marketplace>]
 sudo 5dive plugin enable|disable <plugin>    # a flag flip; the code stays on disk
 sudo 5dive plugin rollback <plugin> [<version>]
@@ -1335,6 +1354,11 @@ Since 0.91.0 a **bare `plugin add browser` installs from 5dive-ai/5dive-browser*
 (DIVE-6241), not the registry's older mirror; `browser@5dive-plugins` still
 names the mirror, and a box already on it keeps it. A plugin with a setup step
 names that step for its packages, not `npm install` (DIVE-6112).
+
+**`add`, `upgrade` and `enable` answer before the agents have it** (since
+0.177.5, DIVE-11761): the server has the plugin, and the agents are set up behind
+the answer, three at a time. Run `5dive plugin seats <plugin> --wait` before you
+say it is ready (non-zero if one failed), or pass `--wait` to the verb itself.
 
 **`plugin upgrade` re-pins each Claude seat** (since 0.92.0, DIVE-6304) and
 reports the pin it read back (`re-pinned 1.39.0 -> 1.41.0`); a seat still below
@@ -1524,7 +1548,10 @@ sudo 5dive owner-ask tap <bap|bdn>:<12hex>:<32hex> --tap-uid=<telegram user id>
 The request file is `<seat home>/.5dive/browser-approvals/<seat>-<12 hex>.json`.
 `browser` writes the proof's sha256 into the request as root; with no route to
 the owner it sends NOTHING and says why, exiting 0 — silence is reported, not
-faked. `tap` is root-only (the team-bot listener runs it): it applies the
+faked. Since 0.176.0 (DIVE-11554) an agent with no bot of its own asks on its
+manager's or lead's bot. Since 0.177.2 (DIVE-11691) a standard agent can send its
+own ask, and put it on a gate it files: `5dive task need <id> --type=approval
+--browser-ask=<request id>`. Only the agent whose browser stopped can do either. `tap` is root-only (the team-bot listener runs it): it applies the
 owner's answer through `5dive browser approve` and wakes the seat, and any
 tapper who is not the owner is refused.
 
@@ -1632,11 +1659,14 @@ sudo 5dive tool rm tailscale                                    # leave it
 # `5dive tool help` lists every tool and the variables it fills
 # (github, vercel, stripe, cloudflare, meta, elevenlabs, fal, higgsfield,
 #  aws, bitrix24, amocrm, hubspot, pipedrive, notion, asana, calendly, lexoffice,
-#  sevdesk, holded). Any other app: a one-time page for its key, as at the top.
+#  sevdesk, holded, cloudbeds). Any other app: a one-time page for its key, as at the top.
 # mailbox (0.160.0, DIVE-10569): the owner's Mailbox.bot, a postal address and
 # paper letters; takes the agent key (sk_agent_...) only. icloud-calendar
 # (0.169.0, DIVE-10823): the owner's Apple ID plus an app-specific password,
-# never the Apple ID's own. Send the owner `secret link --tool=<id>` for either.
+# never the Apple ID's own; since 0.171.0 it opens Contacts and Mail too.
+# cloudbeds (0.174.0, DIVE-11410): a hotel's own Cloudbeds key, checked with
+# Cloudbeds before it is saved; it adds the cloudbeds plugin, which reads bookings
+# and never changes one. Send the owner `secret link --tool=<id>` for any of them.
 # QuickBooks and Xero sign in instead of taking a key (0.162.0, DIVE-10695), in
 # the app's Settings → Tools. Root-only verbs the app runs:
 #   5dive tool quickbooks|xero start | poll <session> | cancel <session>
@@ -1705,11 +1735,14 @@ Two box-owner surfaces round this out:
   account, for that Telegram user only; the id must be in the calling seat's
   allowlist. The telegram plugin's `/app` runs it (DIVE-5185). Off box-wide
   with `5dive config telegram-app=off`.
-- `sudo 5dive disk sweep [--dry-run]` deletes ONLY caches a tool rebuilds on
+- `sudo 5dive disk sweep [--dry-run]` deletes caches a tool rebuilds on
   its own (old Chrome temp files, npm/nvm download caches, `apt-get clean`,
   disabled snap revisions, and since 0.92.0 old Codex release dirs, leaked
-  Chrome cache dirs and `pip cache purge`, DIVE-6329); `5dive disk alarm` tells the owner once at <5%
-  free; since 0.133.1 `sudo 5dive disk grow [--dry-run]` grows / into the rest
+  Chrome cache dirs and `pip cache purge`, DIVE-6329). Since 0.173.0
+  (DIVE-11346), under 10% free, it also clears temp folders of finished agent
+  sessions untouched for 7 days, and keeps any that hold unsaved code: move a
+  file you want to keep out of your temp folder. `5dive disk alarm` tells the
+  owner at <5% free, and again if it keeps dropping (since 0.171.0); since 0.133.1 `sudo 5dive disk grow [--dry-run]` grows / into the rest
   of a bigger disk after a server move (DIVE-8491); `5dive disk tick` is the
   hourly cron driver: grow, daily sweep, then the alarm (DIVE-5190). Never touches
   homes, projects, agent memory, transcripts, model caches or backups. Log:
@@ -1809,6 +1842,6 @@ See `5dive-cli`'s `references/commands.md`, `exit-codes.md`, and `paths.md`
 for full flag detail, and `sudo 5dive --help` / `sudo 5dive <noun> --help`
 as the ultimate authority if a flag here is rejected.
 
-_Synced to 5dive CLI **0.170.0** (commit `f8672a27`, 2026-12-21). A given box's
+_Synced to 5dive CLI **0.177.6** (commit `339a1d7a`, 2026-12-28). A given box's
 binary can lag by up to a day behind main (nightly update channel) — trust
 `5dive --help` if they differ._
