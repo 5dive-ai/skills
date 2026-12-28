@@ -6,7 +6,7 @@ description: >-
   Telnyx, Twilio or Microsoft Teams number. Use when the owner asks you to answer
   their phone, take calls, get a number, phone someone for them (book, ask,
   confirm), or a site sends a text code to sign up.
-version: 1.6.1
+version: 1.7.0
 license: MIT
 ---
 
@@ -555,8 +555,9 @@ Inbound calls reach you the same way as on the other platforms: the
 
 ## 10. Calls the owner's plan includes (no phone key on this box)
 
-Some plans include call minutes on 5dive's own phone account (for example 30
-minutes a week). Use them only to place a call for the owner (section 6), and
+Paying 5dive customers have free call minutes on 5dive's own phone account: 30
+a month, to the US and Canada. (A Market Publishers plan has 30 a week, to any
+country.) Use them only to place a call for the owner (section 6), and
 only when this box has no phone key of its own: with a `vapi`, `retell`,
 `elevenlabs`, `telnyx` or `twilio` key connected, call through that as before.
 The phone key stays with 5dive; you send only the call's words.
@@ -568,7 +569,12 @@ The phone key stays with 5dive; you send only the call's words.
 ```
 
 Read `.data.status`:
-- `ready`: go on. `.data.left_minutes` is what is left this week.
+- `ready`: go on. `.data.left_minutes` is what is left this `.data.period`
+  (`week` or `month`), `.data.resets_at` the day they come back. When
+  `.data.countries` is a list, they ring only those: for a number elsewhere
+  tell the owner in one line that the free minutes cover the US and Canada, and
+  that their own phone account (section 0) can call other countries. Canada's
+  far north (area code 867) and islands like Puerto Rico are not covered.
 - `not_ready`: the plan includes calls, but they are not switched on yet.
   Tell the owner calls are not available yet, in one line.
 - `not_included` or `unavailable`: the plan has no call minutes. Ask the
@@ -600,10 +606,16 @@ jq -n --arg to "+4930123456" --arg owner_name "<owner's name>" \
   facts, agrees to no payment or sign-up, and repeats back what was agreed.
 - `placed`: keep `.data.id`. Tell the owner in one line that you are calling
   now and will report when it ends. There is no live view on these calls.
-- `week_used_up`: this week's minutes are spent. Tell the owner plainly, with
-  the day they come back (`.data.resets_at`, Monday). Never place it another
-  way: no other paid path, no key of your own, no other account.
-- `bad_call`: fix what `.data.why` names and try once more.
+- `week_used_up`: the minutes of this `.data.period` are spent. Tell the owner
+  plainly, with the day they come back (`.data.resets_at`: Monday, or the 1st).
+  When `.data.period` is `month` and `.data.top_up_minutes` is above 0, you may
+  offer one thing: this call on their AI top-up, which then has less left for
+  AI. Only after their yes to exactly that, place it again with
+  `use_top_up:"yes"` in the JSON. Never place it another way: no other paid
+  path, no key of your own, no other account.
+- `bad_call`: with `.data.reason` `country` or `daily_limit`, tell the owner
+  what `.data.why` says and stop; do not try another number or way round it.
+  Otherwise fix what `.data.why` names and try once more.
 - `failed`: the phone platform refused it and no minutes were taken. Tell
   the owner; do not retry on your own.
 - `not_ready`, `not_included` or `lead_only`: as above.
@@ -620,5 +632,5 @@ Run it every 15-30 seconds until `.data.call_status` is `ended`. Then read
 `.data.summary` and `.data.ended_reason`, skim `.data.transcript` to check the
 summary against what was said, and report as section 6 says: what was agreed,
 or why not. Add the minutes left (`5dive calls allowance`) in the same line,
-e.g. "12 of 30 call minutes left this week".
+e.g. "12 of 30 call minutes left this month".
 

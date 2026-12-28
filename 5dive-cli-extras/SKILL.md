@@ -1693,7 +1693,8 @@ sudo 5dive tool google cancel <session>      # or: sudo 5dive tool rm google (si
 5dive tool phone status <agent> [--json]
 sudo 5dive tool phone set <agent> --number=+14155550134 --platform=retell|vapi|elevenlabs|twilio|telnyx [--texts]
 sudo 5dive tool phone off <agent>            # the number stays on the owner's account
-# No phone key, but the owner's plan includes call minutes: place the call on
+# No phone key, but the owner has call minutes (a paying customer: 30 free a
+# month to the US and Canada; some plans 30 a week): place the call on
 # 5dive's phone account. A hosted-plugin verb (hosted@5dive-plugins, DIVE-10481):
 # only on a server 5dive built; elsewhere it is an unknown command, which means
 # calls are not available there. Run by the team lead (or root): a team member
