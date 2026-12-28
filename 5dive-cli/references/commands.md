@@ -42,7 +42,7 @@ latest at **0.113.0**, 2026-11-02) add lines marked with their own version.
 5dive team import <slug|path|file.tar.gz> | team ls
 5dive team export <team> [-o f.tar.gz] [--with-memory]   # since 0.142.0: the whole team as ONE file
 5dive team update <team> [--allow-downgrade]   # a premium (5dive-signed) team to its newest version
-5dive team freedom [ask|balanced|yolo] [--agent=<n>] [--json]   # since 0.139.0: how much each agent does without asking (set: root)
+5dive team freedom [ask|balanced|yolo] [--agent=<n>] [--json]   # since 0.139.0: how much each agent does without asking (set: the owner only, 0.172.0)
 5dive handover   status              # 5dive-built boxes: the pre-sale handover to the first hire (hosted@5dive-plugins;
                                      #   replaces `5dive helper`, gone since 0.143.1)
 5dive partner    hire <pack> [--as=] # partner boxes only; comes with hosted@5dive-plugins since 0.143.0
@@ -62,6 +62,7 @@ latest at **0.113.0**, 2026-11-02) add lines marked with their own version.
                                                # name replaces the value; --signature (0.159.0) the owner's signature
                                                # --document (0.162.0): one PDF or photo, kept encrypted
 5dive secret link --tool=<id> [--ttl=<minutes>]   # since 0.160.0: a catalog tool's key, no task
+                                               # (mailbox, icloud-calendar, cloudbeds, ...)
 5dive secret saved [ls] [--json] | rm <name>   # saved names, never a value; root-only
 5dive tool ls [--json] | set <tool> | rm <tool>   # keys every agent sees as env vars (GH_TOKEN, FAL_KEY, AWS_*…);
                                                # set/rm root-only; your owner fills them in the app's
@@ -90,7 +91,7 @@ latest at **0.113.0**, 2026-11-02) add lines marked with their own version.
 5dive human      add|ls|show|link|unlink|owner|recipient|rm   # the people who can CLEAR a gate (DIVE-3342)
 5dive people     ls|add|set|rm|sync|knock file|knock answer   # since 0.126.0 (DIVE-8035): who may TALK to each agent
                                                # (Telegram + Teams, one list, knock queue); writes root-only
-5dive guard      steps|ls|look|ask|block|fix|undo  # since 0.163.0 (DIVE-10767): fixed steps that stop an attack,
+5dive guard      steps|ls|look|cards|ask|block|fix|undo  # since 0.163.0 (DIVE-10767): fixed steps that stop an attack,
                                                # each lifting after 24 hours; on|keep are the owner's
 5dive trigger    add|ls|show|deliveries|rotate|enable|disable  # signed external events -> ordinary tasks
 5dive host       unit|journal|cron ...               # hardened host remediation under the CLI-root grant
@@ -418,7 +419,7 @@ Account rotation (move an agent across profiles on quota exhaustion):
 5dive team import <slug|path> [--auth-profile=<name>]   # provision a whole team template
 5dive team ls                        # bundled templates
 5dive team freedom [--agent=<name>] [--json]              # each agent: Ask me often / Balanced / YOLO / Custom
-sudo 5dive team freedom ask|balanced|yolo [--agent=<name>]  # set one agent, or every agent
+sudo 5dive team freedom ask|balanced|yolo [--agent=<name>]  # the owner sets one agent, or every agent; an agent is refused
 ```
 
 Default file: `5dive.yaml` / `5dive.yml` in cwd. Per-agent spec keys:
@@ -617,6 +618,15 @@ acceptance criteria and assigns a grader ≠ maker, so a plain `task done` HANDS
 OFF to grade instead of closing. Trivial/low-priority/recurring tasks auto-skip;
 `--no-verify` opts out and `FIVE_VERIFY_DEFAULT=0` is a fleet kill-switch.
 Writer ≠ grader is the whole point — never set `--verifier` to the assignee.
+
+**A row's stored check runs with its author's rights** (since 0.171.1,
+DIVE-11187). When a standard agent wrote it and you are not that agent, `task
+done` and `task verify` refuse to run it. Read it; if it is safe to run as you,
+pass it back word for word: `task done <id> --check-cmd="<that command>"` or
+`task verify <id> --cmd="<that command>"`. If it is not, `task reject`.
+
+`task add`, `assign` and `--verifier` refuse a Codex agent whose ChatGPT sign-in
+has died (since 0.171.0, DIVE-11154): pick another agent, or have it signed in again.
 
 **…but WHETHER a row gets a grader is the BOX's choice (DIVE-4251).** Since the
 grader became an ephemeral spawned session (DIVE-4164), grading costs a session
@@ -826,8 +836,15 @@ the template when filed; `--tz=<zone>` picks another. Templates filed before
 that carry no zone and stay UTC — `5dive task set-tz <template> <zone|box>`
 moves one, and since 0.131.0 `5dive task set-schedule <template> <cron>` changes
 when it fires, keeping its ident, history and last run; and `task show` / `ls --recurring` print the zone. No catch-up for missed
-ticks — keep schedules coarse. Turn a recurring loop off by `task rm`-ing the
-template.
+ticks — keep schedules coarse. Turn a recurring loop off with `task cancel
+<template> --result="<why>"` (its assignee, if somebody else filed it, adds
+`--stop-schedule="<why>"`); `task rm` deletes it for good. `task done` on a
+template is refused since 0.171.0 (DIVE-11163): close the run it fired.
+
+```
+5dive task rearm <template> --reason="<why>"   # since 0.171.0: a template closed by mistake fires again, same
+                                               # ident; the next slot fires, missed ones are not backfilled
+```
 
 ### Loops — relay work across agents (+ maker→verifier review)
 
@@ -1382,6 +1399,8 @@ owner's ask.
 5dive plugin list [--json]                              # installed, with version and tier
 5dive plugin add|remove|upgrade <plugin>[@<marketplace>] [--yes]
 5dive plugin enable|disable <plugin>[@<marketplace>]    # a flag flip; the code stays on disk
+5dive plugin seats [<plugin>] [--wait] [--json]         # since 0.177.5: which agents have it yet; add/upgrade/enable
+                                                        # answer before the agents are set up (--wait: after)
 5dive plugin rollback <plugin>[@<marketplace>] [<version>]
 5dive plugin marketplace add <source> [--as=<name>] | list [--json] | upgrade [<name>] | remove <name>
 5dive market --kind=plugin                              # browse before installing

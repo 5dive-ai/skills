@@ -313,7 +313,9 @@ MSG
 
 `ask` is heuristic (a receiver that streams continuously stays "busy" until
 `--timeout` fires) and returns whatever was on screen, chrome included — ask
-for a terse final summary if you need something clean to parse.
+for a terse final summary if you need something clean to parse. Since 0.177.5 a
+question that reached an agent in the middle of a turn counts as delivered, and
+`ask` keeps waiting for the answer: never ask it a second time.
 
 A send to a **busy** seat is spooled, not typed: it still exits 0, but its
 audit row carries `queued=1 spool_depth=N`. Since 0.163.0 (DIVE-10752) a
@@ -515,6 +517,12 @@ the heartbeat unparks it at that minute and hands it to you. `--park-wake` takes
 `+Nm`, `+Nh`, `+Nd` or `'YYYY-MM-DD HH:MM'`, read in `--tz=<zone>` (default: the
 box's zone); `task park --wake` takes `+Nm` too.
 
+**Finish the run, never the recurring template** (since 0.171.0, DIVE-11163).
+`task done` on a template is refused, because it would stop the schedule: close
+the run it fired. To stop the schedule on purpose, cancel the template; if you
+are its assignee and did not file it, add `--stop-schedule="<why>"`. One closed
+by mistake comes back with `5dive task rearm <template> --reason="<why>"`.
+
 ### Park a question on a human: `task need`
 
 When a task is blocked on something only a human can provide, don't sit on
@@ -547,6 +555,9 @@ with your recommendation so the human can one-tap it.
 Under the 25-word refusal sits a **~15-word render budget**: an ask longer than
 that is *warned* ("will render cut") because the gate message truncates it on a
 phone. The warning files; the refusal does not. Aim at the 15.
+
+If the answer says `NOBODY WILL BE PINGED` (since 0.171.0), the gate is filed but
+no chat reaches a person: tell them yourself, or tell your lead.
 
 **Write the ask in the owner's language (since 0.94.0, DIVE-6433).** The gate's
 own chrome — header, Recommended line, buttons, reminders, `/inbox` re-send —
@@ -715,12 +726,13 @@ upload step with `"saved":"<name>.doc"`, or `doc-read`.
 
 **A tool's key, with no task** (since 0.160.0, DIVE-10569): `secret link
 --tool=<id>` is the same one-time page for any tool that takes a key
-(`--tool=mailbox`, `--tool=icloud-calendar`), one box per value.
+(`--tool=mailbox`, `--tool=icloud-calendar`, `--tool=cloudbeds`), one box per value.
 
 **A key for one team only** (DIVE-10041): `task need --type=secret
 --connector=team` asks for a key that only your team's agents read
 (`/etc/5dive/connectors/teams/<team>.sh`, from their next command), not every
-agent on the box.
+agent on the box. Since 0.173.0 it also takes a key that is a whole file
+(BigQuery's JSON, a PEM key): the agents get its path as `$<KEY>_FILE`.
 
 **A self-hosted box with no 5dive domain** (since 0.105.0, DIVE-7113): its first
 `secret link` gets an https name by itself: since 0.133.0 (DIVE-8361/8446) the
@@ -893,6 +905,6 @@ this skill conflicts with what the running binary accepts, trust the
 binary — run `sudo 5dive --help` or `sudo 5dive agent <sub> --help`
 directly and follow that.
 
-_Synced to 5dive CLI **0.170.0** (commit `f8672a27`, 2026-12-21). A given box's
+_Synced to 5dive CLI **0.177.6** (commit `339a1d7a`, 2026-12-28). A given box's
 binary can lag by up to a day behind main (nightly update channel) — trust
 `5dive --help` if they differ._
